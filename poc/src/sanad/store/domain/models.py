@@ -28,9 +28,22 @@ class PricedItem:
 
 
 @dataclass(frozen=True)
+class Advice:
+    """What the recommendation service says about one customer."""
+    segment: str | None
+    rung: str
+    reason: str
+    skus: list[str]
+
+
+NO_ADVICE = Advice(None, "none", "Recommendations are not available, so this is the normal order", [])
+
+
+@dataclass(frozen=True)
 class Home:
     """What one customer sees."""
     greeting: str
+    advice: Advice
     offers: list[Offer]
     items: list[PricedItem]
 

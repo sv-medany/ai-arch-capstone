@@ -3,9 +3,9 @@ import ast
 from pathlib import Path
 
 SRC = Path(__file__).parents[1] / "src" / "sanad"
-SERVICES = ("assistant", "campaigns", "store")
+SERVICES = ("assistant", "campaigns", "personalization", "store")
 INWARD = {"domain": {"domain"}, "services": {"domain", "services"}, "adapters": {"domain", "adapters"}}
-VENDORS = {"httpx", "qdrant_client", "fastapi", "sqlite3", "psycopg", "psycopg_pool"}
+VENDORS = {"confluent_kafka", "clickhouse_connect", "redis", "fastembed", "httpx", "qdrant_client", "fastapi", "sqlite3", "psycopg", "psycopg_pool"}
 
 
 def imports(path):

@@ -1,7 +1,5 @@
 """Who is signed in, and what may they do? Checked against the database on every request."""
-import hmac
-
-from fastapi import Depends, Header, HTTPException, Request
+from fastapi import Depends, HTTPException, Request
 
 from ...shared.security.tokens import Identity, verify_token
 from ...shared.web.access import check_rate
@@ -25,8 +23,3 @@ def may(permission: Permission):
         check_rate(request, Identity(staff.role, staff.id))
         return staff
     return check
-
-
-def the_shop(request: Request, x_store_key: str = Header(default="")) -> None:
-    if not hmac.compare_digest(x_store_key.encode(), request.app.state.settings.store_key.encode()):
-        raise HTTPException(403, "Only the shop can read this")

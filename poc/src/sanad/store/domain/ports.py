@@ -1,12 +1,24 @@
 from abc import ABC, abstractmethod
 
-from .models import Item, Offer, ServiceState
+from .models import Advice, Item, Offer, ServiceState
 
 
 class OfferReader(ABC):
     @abstractmethod
     def live(self) -> list[Offer]:
         """Returns nothing if the campaign service is down, so the shop keeps working at normal prices."""
+
+
+class Recommender(ABC):
+    @abstractmethod
+    def advice(self, customer_id: str) -> Advice:
+        """Returns NO_ADVICE if the service is down, so the shop keeps working."""
+
+    @abstractmethod
+    def record(self, customer_id: str, kind: str, sku: str) -> bool: ...
+
+    @abstractmethod
+    def overview(self) -> dict | None: ...
 
 
 class ItemRepository(ABC):
@@ -16,8 +28,7 @@ class ItemRepository(ABC):
 
 class CustomerRepository(ABC):
     @abstractmethod
-    def find(self, customer_id: str) -> tuple[str, str] | None:
-        """Returns the customer's name and segment."""
+    def name(self, customer_id: str) -> str | None: ...
 
 
 class ServiceMonitor(ABC):

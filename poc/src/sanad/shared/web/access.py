@@ -1,4 +1,6 @@
 """Runs before a controller: who is calling, are they allowed here, and are they calling too often?"""
+import hmac
+
 from fastapi import APIRouter, Header, HTTPException, Request
 
 from ..config import Settings
@@ -28,3 +30,9 @@ def demo_sign_in(settings: Settings) -> APIRouter:
     def demo_token(customer_id: str) -> dict[str, str]:
         return {"token": make_token(Identity(CUSTOMER, customer_id), settings.secret)}
     return router
+
+
+def shop_only(request: Request, x_store_key: str = Header(default="")) -> None:
+    """Internal calls from the shop. Customers and staff can't make them."""
+    if not hmac.compare_digest(x_store_key.encode(), request.app.state.settings.store_key.encode()):
+        raise HTTPException(403, "Only the shop can use this")

@@ -22,6 +22,10 @@ class Settings:
     qdrant_url: str = env("SANAD_QDRANT_URL", ":memory:")
     minimum_similarity: float = field(default_factory=lambda: float(os.getenv("SANAD_MIN_SIMILARITY", "0.35")))   # vector search; calibrate per model
     minimum_relevance: float = field(default_factory=lambda: float(os.getenv("SANAD_MIN_RELEVANCE", "0.5")))     # re-ranker, 0 to 1
+    kafka_servers: str = env("SANAD_KAFKA_SERVERS", "")            # empty keeps personalization in memory
+    clickhouse_url: str = env("SANAD_CLICKHOUSE_URL", "http://127.0.0.1:8123/customers")
+    redis_url: str = env("SANAD_REDIS_URL", "redis://127.0.0.1:6379/0")
+    personalization_url: str = env("SANAD_PERSONALIZATION_URL", "http://127.0.0.1:8002")
     mlflow_url: str = env("SANAD_MLFLOW_URL", "")                 # empty keeps scores in a file
     secret: str = env("SANAD_SECRET", "demo-only-secret")
     demo_password: str = env("SANAD_DEMO_PASSWORD", "sanad-demo")

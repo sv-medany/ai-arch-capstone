@@ -9,5 +9,5 @@ class DemoItems(ItemRepository):
 
 
 class DemoCustomers(CustomerRepository):
-    def find(self, customer_id: str) -> tuple[str, str] | None:
-        return CUSTOMERS.get(customer_id)
+    def name(self, customer_id: str) -> str | None:
+        return CUSTOMERS[customer_id][0] if customer_id in CUSTOMERS else None
