@@ -14,7 +14,7 @@ def output_guard(answer: str, chunks: list[Chunk], facts: str = "") -> list[str]
     problems = []
     cited = set(re.findall(r"\[([\w-]+-v\d+#\d+)\]", answer))
     if chunks and not cited:
-        problems.append("no source cited")
+        problems.append("has no source label in square brackets")
     if cited - {c.id for c in chunks}:
         problems.append("cites a source we did not retrieve")
     if calendar_days(answer) - calendar_days(known):

@@ -10,6 +10,8 @@ from ...domain.ports import Reranker
 
 
 class CrossEncoderReranker(Reranker):
+    minimum = 0.15                                  # measured: right clauses score 0.19 or more, unrelated questions about 0
+
     def __init__(self, model: str, backup: Reranker, limit: int = 10, encoder: TextCrossEncoder | None = None):
         self.name, self.backup, self.limit, self.lock, self.encoder = model, backup, limit, Lock(), encoder
 

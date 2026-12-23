@@ -48,12 +48,12 @@ Without the models it needs about 4 GB of memory. Ollama runs on Windows itself,
 
 ## One question, step by step
 1. **Input Guard** stops attacks and hides personal data.
-2. **Intent Router** picks a road: policy, order, small talk or out of scope. Rules catch what is certain and Qwen decides the rest. Below 0.6 confidence Sanad asks back. Nothing is searched before this step.
+2. **Intent Router** picks a road: policy, order, small talk or out of scope. Rules catch what is certain and Qwen decides the rest. Below 0.6 confidence Sanad asks back, unless the rules see the same road. Nothing is searched before this step.
 3. **Order Tool** reads the customer's own orders. Only its purchase date picks the policy version. Dates that the customer types are hidden from the model.
 4. **Search** combines vectors and exact words, among the clauses that were in force on that date.
-5. **Cross-encoder** (`bge-reranker-v2-m3`) scores each clause from 0 to 1. Below 0.5 it is dropped, and with nothing left Sanad says it doesn't know.
+5. **Cross-encoder** (`bge-reranker-v2-m3`) scores each clause from 0 to 1. Below the minimum for this model (0.15) it is dropped, and with nothing left Sanad says it doesn't know.
 6. **Qwen** writes the answer from those clauses only.
-7. **Output Guard** checks the source, the dates and the number of days. An unsafe answer is replaced.
+7. **Output Guard** checks the source, the dates and the number of days. A rejected draft gets one more try, with the reason. After that the customer sees the policy text itself.
 
 ## A new customer
 | What we know | What the shop shows |

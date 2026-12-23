@@ -40,6 +40,7 @@ class PolicyStore(ABC):
 class Reranker(ABC):
     """Scores from 0 to 1, so one minimum works for every re-ranker."""
     name: str
+    minimum: float                                 # clauses below this are dropped; each model has its own scale
 
     @abstractmethod
     def score(self, question: str, chunks: list[Chunk], corpus: list[Chunk]) -> list[float]: ...
