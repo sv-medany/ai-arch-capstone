@@ -22,4 +22,4 @@ class Grader:
 def test_unusable_grades_fall_back(reply, expected):
     reranker = ModelReranker(LLMGateway([Grader(reply)]), CoverageReranker())
     scores = reranker.score("headphones", CHUNKS, CHUNKS)
-    assert scores == expected if expected else scores[0] >= reranker.minimum > scores[1]
+    assert scores == expected if expected else scores[0] >= 0.5 > scores[1]

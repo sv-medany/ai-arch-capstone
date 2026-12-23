@@ -17,6 +17,7 @@ class ChatModel(Protocol):
 
 class Embedder(Protocol):
     name: str                                      # stored with every vector, so models are never mixed
+    minimum_similarity: float                      # results below this are not candidates
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]: ...
     def embed_question(self, text: str) -> list[float]: ...

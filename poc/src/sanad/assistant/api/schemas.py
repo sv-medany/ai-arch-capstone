@@ -25,3 +25,20 @@ class TraceView(BaseModel):
 class ChatResponse(BaseModel):
     answer: str
     trace: TraceView
+
+
+class IngestionRunView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    status: str
+    clauses: int
+    embedded: int
+    seconds: float
+    note: str
+
+
+class PolicyStatusView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    live: dict[str, int]
+    runs: list[IngestionRunView]

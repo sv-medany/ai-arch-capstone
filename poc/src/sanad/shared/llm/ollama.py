@@ -68,8 +68,8 @@ def _tool_json(tool: ToolSpec) -> dict:
 
 
 class OllamaEmbedder:
-    def __init__(self, client: OllamaClient, model: str):
-        self.client, self.name = client, model
+    def __init__(self, client: OllamaClient, model: str, minimum_similarity: float = 0.35):
+        self.client, self.name, self.minimum_similarity = client, model, minimum_similarity
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
         vectors = self.client.post("/api/embed", {"model": self.name, "input": texts, "keep_alive": "30m"}).get("embeddings", [])

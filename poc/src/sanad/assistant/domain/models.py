@@ -1,5 +1,6 @@
 """The things Sanad works with."""
 from dataclasses import dataclass, field
+from enum import StrEnum
 
 
 @dataclass(frozen=True)
@@ -14,6 +15,10 @@ class Chunk:
 
     def in_force(self, date: str) -> bool:
         return self.effective_from <= date <= self.effective_to   # ISO dates sort correctly as text
+
+    @property
+    def document(self) -> str:
+        return self.id.partition("#")[0].rpartition("-v")[0]
 
     @property
     def body(self) -> str:
@@ -84,3 +89,27 @@ class ChatContext:
 class Reply:
     answer: str
     trace: Trace
+
+
+class RunStatus(StrEnum):
+    LIVE = "live"
+    REJECTED = "rejected"
+
+
+@dataclass(frozen=True)
+class IngestionRun:
+    """What happened when the policies last changed."""
+    fingerprint: str                 # identifies this exact set of documents
+    status: RunStatus
+    clauses: int
+    embedded: int                    # clauses that were new; the rest were reused
+    seconds: float
+    note: str
+
+
+@dataclass(frozen=True)
+class IndexCheck:
+    """A question that must find the right clause before a new index goes live."""
+    question: str
+    language: str
+    must_find: str
