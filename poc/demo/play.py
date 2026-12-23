@@ -1,4 +1,4 @@
-"""Plays the demo against the running system. Run: python -m demo [stage ...] [--auto]"""
+"""Plays the demo against the running system. Run: python -m demo.play [stage ...] [--auto]"""
 import sys
 
 from .narrator import Narrator

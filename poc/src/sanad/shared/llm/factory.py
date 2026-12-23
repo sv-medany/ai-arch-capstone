@@ -7,7 +7,7 @@ from .ollama import OllamaChat, OllamaClient, OllamaEmbedder
 from .ports import ChatModel, Embedder, ModelFactory
 
 
-class OllamaFactory:
+class OllamaFactory(ModelFactory):
     def __init__(self, settings: Settings):
         self.settings = settings
 
@@ -20,7 +20,7 @@ class OllamaFactory:
         return [OllamaChat(OllamaClient(url, self.settings.model_timeout), self.settings.chat_model) for url in urls]
 
 
-class OfflineFactory:
+class OfflineFactory(ModelFactory):
     def __init__(self, settings: Settings):
         self.settings = settings
 

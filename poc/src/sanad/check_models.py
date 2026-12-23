@@ -1,4 +1,4 @@
-"""Run `python -m sanad` before the first start. It checks every local model and warms it up."""
+"""Run `python -m sanad.check_models` before the first start. It checks every local model and warms it up."""
 import sys
 import time
 from collections.abc import Callable

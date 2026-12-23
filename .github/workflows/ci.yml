@@ -25,7 +25,7 @@ jobs:
       - run: pytest -q
         env:
           SANAD_TEST_POSTGRES: postgresql://sanad:sanad@localhost:5432
-      - run: python -m sanad.quality
+      - run: python -m sanad.quality.run
         env:
           SANAD_MODE: offline
 

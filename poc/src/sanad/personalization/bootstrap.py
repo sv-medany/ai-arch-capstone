@@ -29,19 +29,6 @@ def build_personalization(settings: Settings) -> PersonalizationServices:
                                    RecommendService(features, vectors, {sku: category for sku, category, _ in CATALOGUE}, SOLD_OUT), OverviewService(store))
 
 
-def _servers(settings: Settings) -> tuple[EventStream, CustomerStore, FeatureStore, VectorStore]:
-    from .adapters.clickhouse.customer_store import ClickHouseCustomerStore
-    from .adapters.kafka_stream import KafkaStream
-    from .adapters.qdrant_vectors import QdrantVectors
-    from .adapters.redis_features import RedisFeatures
-    return KafkaStream(settings.kafka_servers), ClickHouseCustomerStore(settings.clickhouse_url), RedisFeatures(settings.redis_url), QdrantVectors(settings.qdrant_url)
-
-
-def _in_memory() -> tuple[EventStream, CustomerStore, FeatureStore, VectorStore]:
-    from .adapters.in_memory import MemoryCustomerStore, MemoryFeatures, MemoryStream, MemoryVectors
-    return MemoryStream(), MemoryCustomerStore(), MemoryFeatures(), MemoryVectors()
-
-
 def with_demo_history(services: PersonalizationServices, settings: Settings) -> PersonalizationServices:
     """Without servers there is no worker and no Airflow, so prepare the demo data here."""
     if not settings.kafka_servers:
@@ -53,3 +40,16 @@ def with_demo_history(services: PersonalizationServices, settings: Settings) -> 
         services.job.publish_lists()
         services.job.train_model()
     return services
+
+
+def _servers(settings: Settings) -> tuple[EventStream, CustomerStore, FeatureStore, VectorStore]:
+    from .adapters.clickhouse.customer_store import ClickHouseCustomerStore
+    from .adapters.kafka_stream import KafkaStream
+    from .adapters.qdrant_vectors import QdrantVectors
+    from .adapters.redis_features import RedisFeatures
+    return KafkaStream(settings.kafka_servers), ClickHouseCustomerStore(settings.clickhouse_url), RedisFeatures(settings.redis_url), QdrantVectors(settings.qdrant_url)
+
+
+def _in_memory() -> tuple[EventStream, CustomerStore, FeatureStore, VectorStore]:
+    from .adapters.in_memory import MemoryCustomerStore, MemoryFeatures, MemoryStream, MemoryVectors
+    return MemoryStream(), MemoryCustomerStore(), MemoryFeatures(), MemoryVectors()

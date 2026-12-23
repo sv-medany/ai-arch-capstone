@@ -33,7 +33,7 @@ function Start-Everything {
     Initialize-Settings
     Invoke-Compose build
     # Checks and warms up the models first, so a missing model is found now and not during the demo
-    Invoke-Compose run --rm --no-deps assistant python -m sanad
+    Invoke-Compose run --rm --no-deps assistant python -m sanad.check_models
     Invoke-Compose up -d --wait --wait-timeout 600
     Invoke-Compose run --rm history
     # Only now, because a job without history would publish empty lists
@@ -50,8 +50,8 @@ function Start-Everything {
 
 switch ($Command) {
     "up"       { Start-Everything }
-    "play"     { Invoke-Compose run --rm demo python -m demo @Rest }
-    "check"    { Invoke-Compose run --rm demo python -m demo --auto; Invoke-Compose run --rm --build tests }
+    "play"     { Invoke-Compose run --rm demo python -m demo.play @Rest }
+    "check"    { Invoke-Compose run --rm demo python -m demo.play --auto; Invoke-Compose run --rm --build tests }
     "publish"  { Invoke-Compose cp $Rest[0] "ingestion-worker:/app/data/policies/"; Start-Sleep 5; Invoke-Compose logs --tail 3 ingestion-worker }
     "withdraw" { Invoke-Compose exec ingestion-worker rm "/app/data/policies/$($Rest[0])"; Start-Sleep 5; Invoke-Compose logs --tail 3 ingestion-worker }
     "status"   { Invoke-Compose ps }

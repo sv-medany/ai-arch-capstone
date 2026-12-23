@@ -1,7 +1,7 @@
 """The agent's tools. There is no send tool and no approve tool, on purpose."""
 import json
+from abc import ABC, abstractmethod
 from dataclasses import replace
-from typing import Protocol
 
 from pydantic import ValidationError
 
@@ -12,15 +12,16 @@ from ..domain.rules import choose_products, is_high_risk, problems
 from .tool_models import CountAudienceInput, FindProductsInput, SaveDraftInput, ToolContext, ToolInput, ToolResult, UpdateBriefInput
 
 
-class Tool(Protocol):
+class Tool(ABC):
     name: str
     description: str
     accepts: type[ToolInput]
 
+    @abstractmethod
     def run(self, context: ToolContext, given: ToolInput) -> ToolResult: ...
 
 
-class UpdateBrief:
+class UpdateBrief(Tool):
     name = "update_brief"
     description = "Record what the manager decided. Send only the fields that changed."
     accepts = UpdateBriefInput
@@ -40,7 +41,7 @@ class UpdateBrief:
         return ToolResult(True, f"Saved: {json.dumps(changes, ensure_ascii=False)}")
 
 
-class FindProducts:
+class FindProducts(Tool):
     name = "find_products"
     description = "Search the manager's own category."
     accepts = FindProductsInput
@@ -53,7 +54,7 @@ class FindProducts:
         return ToolResult(True, "\n".join(f"{p.sku}: {p.name}, {p.stock} in stock, SAR {p.price:.0f}" for p in found) or "Nothing found")
 
 
-class CountAudience:
+class CountAudience(Tool):
     name = "count_audience"
     description = "How many customers in a segment have agreed to marketing messages."
     accepts = CountAudienceInput
@@ -67,7 +68,7 @@ class CountAudience:
         return ToolResult(True, f"{self.audience.count(given.segment)} customers")
 
 
-class SaveDraft:
+class SaveDraft(Tool):
     name = "save_draft"
     description = "Save a new draft version. The manager's included and left-out products are always applied."
     accepts = SaveDraftInput

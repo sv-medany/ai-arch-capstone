@@ -1,5 +1,6 @@
 """Order Tool: read-only, with ownership checked in code. All data is made up."""
 from ...domain.models import Order
+from ...domain.ports import OrderReader
 
 ORDERS = {
     "1042": ("c1", Order("1042", "headphones", "delivered", "2026-12-15")),
@@ -10,7 +11,7 @@ ORDERS = {
 }
 
 
-class DemoOrders:
+class DemoOrders(OrderReader):
     def get_order(self, order_id: str, customer_id: str) -> Order | None:
         owner, order = ORDERS.get(order_id, (None, None))
         return order if owner == customer_id else None      # "not yours" and "doesn't exist" look the same

@@ -107,7 +107,7 @@ services:
   # Plays the story in demo/ from outside, through the same APIs as the pages
   demo:
     <<: *sanad
-    command: python -m demo
+    command: python -m demo.play
     profiles: [tools]
     restart: "no"
     environment:
