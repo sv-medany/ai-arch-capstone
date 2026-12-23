@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-from sanad.assistant.application.messages import FIXED
+from sanad.assistant.services.messages import FIXED
 from sanad.assistant.bootstrap import build_assistant
 from sanad.assistant.domain.models import ChatContext
 from sanad.shared.config import Settings

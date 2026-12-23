@@ -1,29 +1,38 @@
-from ...application.agent import CampaignAgent
-from ...application.release import ReleaseCampaign
-from ...domain.models import Session
-from ..schemas import AgentReply, Approval, CampaignView, ManagerMessage
+from ...bootstrap import CampaignServices
+from ...domain.models import Campaign, Staff
+from ..schemas import AgentReplyView, ApprovalForm, CampaignView, LiveOfferView, ManagerMessage, ProductView, SummaryView
 
 
 class CampaignController:
-    def __init__(self, agent: CampaignAgent, release: ReleaseCampaign):
-        self.agent, self.release = agent, release
+    def __init__(self, services: CampaignServices):
+        self.agent, self.release, self.catalogue = services.agent, services.release, services.catalogue
 
-    def start(self, manager_id: str) -> CampaignView:
-        return self._view(self.agent.start(manager_id))
+    def start(self, staff: Staff) -> CampaignView:
+        return self._view(self.agent.start(staff))
 
-    def show(self, session_id: str, manager_id: str) -> CampaignView:
-        return self._view(self.agent.open(session_id, manager_id))
+    def list_all(self, staff: Staff) -> list[SummaryView]:
+        return [SummaryView.model_validate(c) for c in self.release.list_for(staff)]
 
-    def message(self, session_id: str, manager_id: str, body: ManagerMessage) -> AgentReply:
-        reply = self.agent.turn(session_id, manager_id, body.message)
-        return AgentReply(reply=reply.text, tools_used=reply.tools_used, campaign=self._view(reply.session))
+    def show(self, campaign_id: str, staff: Staff) -> CampaignView:
+        return self._view(self.release.open(campaign_id, staff))
 
-    def approve_as_manager(self, session_id: str, manager_id: str, body: Approval) -> CampaignView:
-        return self._view(self.release.approve_as_manager(session_id, manager_id, body.version))
+    def message(self, campaign_id: str, staff: Staff, body: ManagerMessage) -> AgentReplyView:
+        reply = self.agent.turn(campaign_id, staff.id, body.message)
+        return AgentReplyView(reply=reply.text, tools_used=reply.tools_used, campaign=self._view(reply.campaign))
 
-    def approve_as_lead(self, session_id: str, body: Approval) -> CampaignView:
-        return self._view(self.release.approve_as_lead(session_id, body.version))
+    def approve_as_manager(self, campaign_id: str, staff: Staff, body: ApprovalForm) -> CampaignView:
+        return self._view(self.release.approve_as_manager(campaign_id, staff, body.version))
 
-    @staticmethod
-    def _view(session: Session) -> CampaignView:
-        return CampaignView.model_validate(session)
+    def approve_as_lead(self, campaign_id: str, staff: Staff, body: ApprovalForm) -> CampaignView:
+        return self._view(self.release.approve_as_lead(campaign_id, staff, body.version))
+
+    def stop(self, campaign_id: str, staff: Staff) -> CampaignView:
+        return self._view(self.release.stop(campaign_id, staff))
+
+    def live_offers(self) -> list[LiveOfferView]:
+        return [LiveOfferView.model_validate(offer) for offer in self.release.live_offers()]
+
+    def _view(self, campaign: Campaign) -> CampaignView:
+        view = CampaignView.model_validate(campaign)
+        view.catalogue = [ProductView.model_validate(p) for p in self.catalogue.search(campaign.category, "")]
+        return view

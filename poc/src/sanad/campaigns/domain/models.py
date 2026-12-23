@@ -1,13 +1,35 @@
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from enum import StrEnum
 
-from ...shared.llm.models import Message, Role
+from ...shared.llm.models import Message
 
 
-class DraftStatus(StrEnum):
+class VersionStatus(StrEnum):
     DRAFT = "draft"
-    WAITING_FOR_LEAD = "waiting for marketing lead"
-    APPROVED = "approved"
+    WAITING_FOR_LEAD = "waiting_for_lead"
+    LIVE = "live"
+    REPLACED = "replaced"
+    STOPPED = "stopped"
+
+
+class Permission(StrEnum):
+    DRAFT = "campaign.draft"
+    APPROVE = "campaign.approve"
+    APPROVE_BIG = "campaign.approve_big"
+    STOP = "campaign.stop"
+
+
+@dataclass(frozen=True)
+class Staff:
+    id: str
+    username: str
+    full_name: str
+    role: str
+    category: str | None
+    permissions: frozenset[str]
+
+    def may(self, permission: Permission) -> bool:
+        return permission in self.permissions
 
 
 @dataclass(frozen=True)
@@ -35,6 +57,12 @@ class Brief:
     must_leave_out: list[str] = field(default_factory=list)
 
 
+@dataclass(frozen=True)
+class Approval:
+    step: str                        # manager or lead
+    staff_id: str
+
+
 @dataclass
 class Draft:
     version: int
@@ -44,24 +72,39 @@ class Draft:
     audience: int
     message_ar: str
     message_en: str
-    status: DraftStatus = DraftStatus.DRAFT
+    status: VersionStatus = VersionStatus.DRAFT
+    approvals: list[Approval] = field(default_factory=list)
 
 
 @dataclass
-class Session:
-    """One campaign conversation. Survives restarts, so a manager can come back tomorrow."""
+class Campaign:
+    """One campaign and the conversation that built it. A manager can come back to it tomorrow."""
     id: str
     manager_id: str
     category: str
     brief: Brief = field(default_factory=Brief)
-    draft: Draft | None = None
+    draft: Draft | None = None                     # the newest version
     messages: list[Message] = field(default_factory=list)
+    live_version: int | None = None                # what customers see now; can be older than the draft
 
-    def to_dict(self) -> dict:
-        return asdict(self)
 
-    @classmethod
-    def from_dict(cls, data: dict) -> "Session":
-        draft = data["draft"] and Draft(**{**data["draft"], "status": DraftStatus(data["draft"]["status"])})
-        messages = [Message(Role(m["role"]), m["content"]) for m in data["messages"]]
-        return cls(**{**data, "brief": Brief(**data["brief"]), "draft": draft, "messages": messages})
+@dataclass(frozen=True)
+class CampaignSummary:
+    id: str
+    goal: str
+    category: str
+    manager: str
+    version: int | None
+    status: str | None
+    live_version: int | None
+
+
+@dataclass(frozen=True)
+class LiveOffer:
+    """What the shop may know about a campaign: only what customers will see."""
+    campaign_id: str
+    segment: str
+    discount: int
+    message_ar: str
+    message_en: str
+    products: list[str]

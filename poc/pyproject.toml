@@ -17,6 +17,10 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "sanad.assistant.api" = ["views/*.html"]
+"sanad.assistant.adapters.persistence" = ["migrations/*.sql"]
+"sanad.campaigns.adapters.persistence" = ["migrations/*.sql"]
+"sanad.campaigns.api" = ["views/*"]
+"sanad.store.api" = ["views/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

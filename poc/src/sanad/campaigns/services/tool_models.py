@@ -8,7 +8,7 @@ from ..domain.models import Brief, Draft
 
 @dataclass
 class ToolContext:
-    """Everything a tool may see. It comes from the session, never from the model."""
+    """Everything a tool may see. It comes from the campaign, never from the model."""
     manager_id: str
     category: str
     brief: Brief

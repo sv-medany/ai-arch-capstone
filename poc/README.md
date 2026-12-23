@@ -14,7 +14,7 @@ The services never import each other. They have separate databases, roles and to
 | Layer | Job | May import |
 |---|---|---|
 | `domain/` | Business rules and ports | `domain`, `shared` |
-| `application/` | Use cases | `domain`, `shared` |
+| `services/` | Service layer: one class per use case | `domain`, `shared` |
 | `adapters/` | Databases, vector index, tools, ranking | `domain`, `shared` |
 | `api/` | `routes/` (URLs), `controllers/`, `schemas.py`, `views/` | Any layer; routes only reach use cases through a controller |
 
@@ -26,9 +26,9 @@ The services never import each other. They have separate databases, roles and to
 | Ports and adapters | `domain/ports.py`, `shared/llm/ports.py` | Swap a vendor without touching business rules |
 | Abstract factory | `shared/llm/factory.py` | Chat and embedding models are created as a matching set |
 | Gateway with circuit breaker | `shared/llm/gateway.py` | One way to reach a model; a sick host is left alone for a minute |
-| Repository | `*_repository.py` | SQL stays in one place |
-| Toolbox | `campaigns/application/tools.py` | A new agent tool is one new class; inputs are checked before it runs |
-| Data classes | `domain/models.py`, `shared/llm/models.py`, `campaigns/application/tool_models.py` | Every layer passes named fields, not loose dictionaries |
+| Repository | Abstract classes in `domain/repositories.py`, SQL in `adapters/persistence/` | Services never see SQL |
+| Toolbox | `campaigns/services/tools.py` | A new agent tool is one new class; inputs are checked before it runs |
+| Data classes | `domain/models.py`, `shared/llm/models.py`, `campaigns/services/tool_models.py` | Every layer passes named fields, not loose dictionaries |
 | Composition root | `bootstrap.py` in each service | The only file that connects everything |
 
 ## Run with local Qwen models

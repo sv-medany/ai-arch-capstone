@@ -1,7 +1,7 @@
 """The order record decides which policy applies. Nothing the customer says can change it."""
 import pytest
 
-from sanad.assistant.application.messages import FIXED
+from sanad.assistant.services.messages import FIXED
 from sanad.assistant.bootstrap import build_assistant
 from sanad.assistant.domain.models import ChatContext
 from sanad.shared.config import Settings

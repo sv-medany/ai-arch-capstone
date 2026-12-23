@@ -1,4 +1,4 @@
-"""Settings, read from environment variables. Defaults suit an 8 GB graphics card."""
+"""Settings, read from environment variables. Defaults suit an 8 GB graphics card and need no server."""
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -17,5 +17,11 @@ class Settings:
     fallback_url: str = env("SANAD_FALLBACK_URL", "")             # a second host running the same model
     assistant_database: str = env("SANAD_ASSISTANT_DATABASE", ":memory:")
     campaigns_database: str = env("SANAD_CAMPAIGNS_DATABASE", ":memory:")
+    qdrant_url: str = env("SANAD_QDRANT_URL", ":memory:")
     secret: str = env("SANAD_SECRET", "demo-only-secret")
+    demo_password: str = env("SANAD_DEMO_PASSWORD", "sanad-demo")
+    secure_cookie: bool = field(default_factory=lambda: os.getenv("SANAD_SECURE_COOKIE", "no") == "yes")   # yes behind HTTPS
+    campaigns_url: str = env("SANAD_CAMPAIGNS_URL", "http://127.0.0.1:8001")
+    assistant_page: str = env("SANAD_ASSISTANT_PAGE", "http://localhost:8000")
+    store_key: str = env("SANAD_STORE_KEY", "demo-only-store-key")  # lets the shop read live campaigns, nothing else
     policies: Path = Path(__file__).resolve().parents[3] / "data" / "policies"

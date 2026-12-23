@@ -1,4 +1,4 @@
-"""The multi-turn agent: load the session, think, use tools, reply, save."""
+"""The multi-turn agent: load the campaign, think, use tools, reply, save."""
 import json
 from dataclasses import asdict, dataclass, field
 from uuid import uuid4
@@ -7,8 +7,8 @@ from ...shared.llm.gateway import LLMGateway
 from ...shared.llm.models import Message, Role
 from ...shared.llm.ports import ModelUnavailable
 from ...shared.security.guards import input_guard
-from ..domain.models import Session
-from ..domain.ports import ManagerDirectory, SessionRepository
+from ..domain.models import Campaign, Staff
+from ..domain.repositories import CampaignRepository
 from ..domain.rules import NotAllowed
 from .tool_models import ToolContext
 from .tools import Toolbox
@@ -27,41 +27,40 @@ SYSTEM = """You help a category manager build one marketing campaign. The manage
 @dataclass
 class AgentReply:
     text: str
-    session: Session
+    campaign: Campaign
     tools_used: list[str] = field(default_factory=list)
 
 
 class CampaignAgent:
-    def __init__(self, gateway: LLMGateway, toolbox: Toolbox, sessions: SessionRepository, managers: ManagerDirectory):
-        self.gateway, self.toolbox, self.sessions, self.managers = gateway, toolbox, sessions, managers
+    def __init__(self, gateway: LLMGateway, toolbox: Toolbox, campaigns: CampaignRepository):
+        self.gateway, self.toolbox, self.campaigns = gateway, toolbox, campaigns
 
-    def start(self, manager_id: str) -> Session:
-        category = self.managers.category_of(manager_id)
-        if category is None:
+    def start(self, manager: Staff) -> Campaign:
+        if manager.category is None:
             raise NotAllowed("You don't manage a category")
-        session = Session(uuid4().hex, manager_id, category)
-        self.sessions.save(session)
-        return session
+        campaign = Campaign(str(uuid4()), manager.id, manager.category)
+        self.campaigns.save(campaign)
+        return campaign
 
-    def open(self, session_id: str, manager_id: str) -> Session:
-        session = self.sessions.get(session_id)
-        if session is None or session.manager_id != manager_id:
+    def open(self, campaign_id: str, manager_id: str) -> Campaign:
+        campaign = self.campaigns.get(campaign_id)
+        if campaign is None or campaign.manager_id != manager_id:
             raise NotAllowed("Campaign not found")          # the same reply for "not yours" and "doesn't exist"
-        return session
+        return campaign
 
-    def turn(self, session_id: str, manager_id: str, message: str) -> AgentReply:
-        reply = AgentReply("I can't help with that request.", self.open(session_id, manager_id))
+    def turn(self, campaign_id: str, manager_id: str, message: str) -> AgentReply:
+        reply = AgentReply("I can't help with that request.", self.open(campaign_id, manager_id))
         checked = input_guard(message)
         if checked.safe:
             self._think(checked.text, reply)
-        reply.session.messages += [Message(Role.USER, checked.text), Message(Role.ASSISTANT, reply.text)]
-        self.sessions.save(reply.session)
+        reply.campaign.messages += [Message(Role.USER, checked.text), Message(Role.ASSISTANT, reply.text)]
+        self.campaigns.save(reply.campaign)
         return reply
 
     def _think(self, text: str, reply: AgentReply) -> None:
-        session = reply.session
-        context = ToolContext(session.manager_id, session.category, session.brief, session.draft)
-        working = [*session.messages[-RECENT:], Message(Role.USER, text)]
+        campaign = reply.campaign
+        context = ToolContext(campaign.manager_id, campaign.category, campaign.brief, campaign.draft)
+        working = [*campaign.messages[-RECENT:], Message(Role.USER, text)]
         for _ in range(MAX_STEPS):
             try:
                 step = self.gateway.next_turn([self._instructions(context), *working], self.toolbox.specs())
@@ -75,7 +74,7 @@ class CampaignAgent:
             for call in step.calls:
                 reply.tools_used.append(call.name)
                 working.append(Message(Role.TOOL, self.toolbox.run(call, context).text, tool_name=call.name))
-            session.draft = context.draft
+            campaign.draft = context.draft
         reply.text = "This is taking too many steps. Your progress is saved. Could you make the request simpler?"
 
     @staticmethod

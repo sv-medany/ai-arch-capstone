@@ -1,11 +1,11 @@
 from ....shared.dates import today_in_riyadh
-from ...application.assistant import Assistant
+from ...services.assistant_service import AssistantService
 from ...domain.models import ChatContext
 from ..schemas import ChatRequest, ChatResponse, TraceView
 
 
 class ChatController:
-    def __init__(self, assistant: Assistant):
+    def __init__(self, assistant: AssistantService):
         self.assistant = assistant
 
     def reply(self, request: ChatRequest, customer_id: str) -> ChatResponse:

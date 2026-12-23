@@ -4,7 +4,7 @@ from ..domain.chunking import parse_policy
 from ..domain.ports import VectorIndex
 
 
-class IngestPolicies:
+class IngestionService:
     def __init__(self, embedder: Embedder, index: VectorIndex, batch_size: int = 4):
         self.embedder, self.index, self.batch_size = embedder, index, batch_size
 

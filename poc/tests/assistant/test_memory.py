@@ -1,16 +1,17 @@
 import pytest
 
 from sanad.assistant.adapters.persistence.conversation_repository import SqlConversationRepository
-from sanad.assistant.adapters.persistence.database import connect
 from sanad.assistant.adapters.persistence.turn_repository import SqlTurnRepository
-from sanad.assistant.application.memory import ConversationMemory
+from sanad.assistant.services.memory_service import MemoryService
+from sanad.assistant.bootstrap import MIGRATIONS
 from sanad.assistant.domain.models import Memory, PinnedFacts, Turn
+from sanad.shared.persistence.database import Database
 
 
 @pytest.fixture()
-def memory():
-    database = connect()
-    return ConversationMemory(SqlConversationRepository(database), SqlTurnRepository(database), recent=2)
+def memory(database_url):
+    database = Database(database_url, MIGRATIONS)
+    return MemoryService(SqlConversationRepository(database), SqlTurnRepository(database), recent=2)
 
 
 def fill(memory, turns=5):

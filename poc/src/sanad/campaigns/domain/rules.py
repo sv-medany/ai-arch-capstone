@@ -1,5 +1,5 @@
 """Campaign rules, in code. The model can't talk its way past these."""
-from .models import Brief, Draft, DraftStatus, Product
+from .models import Approval, Brief, Draft, Product, VersionStatus
 
 MINIMUM_MARGIN = 0.15
 MINIMUM_STOCK = 20
@@ -28,18 +28,22 @@ def is_high_risk(draft: Draft) -> bool:
     return draft.discount >= BIG_DISCOUNT or draft.audience >= BIG_AUDIENCE
 
 
-def approve_as_manager(draft: Draft | None, version: int) -> DraftStatus:
-    _same_version(draft, version, DraftStatus.DRAFT)
-    return DraftStatus.WAITING_FOR_LEAD if is_high_risk(draft) else DraftStatus.APPROVED
+def approve_as_manager(draft: Draft | None, version: int, staff_id: str) -> None:
+    _same_version(draft, version, VersionStatus.DRAFT)
+    draft.approvals.append(Approval("manager", staff_id))
+    draft.status = VersionStatus.WAITING_FOR_LEAD if is_high_risk(draft) else VersionStatus.LIVE
 
 
-def approve_as_lead(draft: Draft | None, version: int) -> DraftStatus:
-    _same_version(draft, version, DraftStatus.WAITING_FOR_LEAD)
-    return DraftStatus.APPROVED
+def approve_as_lead(draft: Draft | None, version: int, staff_id: str) -> None:
+    _same_version(draft, version, VersionStatus.WAITING_FOR_LEAD)
+    draft.approvals.append(Approval("lead", staff_id))
+    draft.status = VersionStatus.LIVE
 
 
-def _same_version(draft: Draft | None, version: int, expected: DraftStatus) -> None:
+def _same_version(draft: Draft | None, version: int, expected: VersionStatus) -> None:
     if draft is None or draft.version != version:
         raise NotAllowed("The draft has changed. Please review the latest version")
+    if draft.status == VersionStatus.DRAFT != expected:
+        raise NotAllowed("The category manager has to approve first")
     if draft.status != expected:
-        raise NotAllowed(f"This draft is already {draft.status}" if draft.status != DraftStatus.DRAFT else "The category manager has to approve first")
+        raise NotAllowed(f"This version is already {draft.status.replace('_', ' ')}")
