@@ -1,5 +1,7 @@
-"""What the API returns."""
-from pydantic import BaseModel, ConfigDict
+"""What the API accepts and returns."""
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class FromDomain(BaseModel):
@@ -26,8 +28,15 @@ class OfferView(FromDomain):
     message_en: str
 
 
+class AdviceView(FromDomain):
+    segment: str | None
+    rung: str
+    reason: str
+
+
 class HomeView(FromDomain):
     greeting: str
+    advice: AdviceView
     offers: list[OfferView]
     items: list[PricedItemView]
 
@@ -36,6 +45,12 @@ class ServiceStateView(FromDomain):
     name: str
     is_up: bool
     detail: dict | None
+
+
+class EventForm(BaseModel):
+    customer: str = Field(min_length=1, max_length=64)
+    kind: Literal["view", "cart", "purchase"]
+    sku: str = Field(max_length=20)
 
 
 class PageSettings(BaseModel):

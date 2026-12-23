@@ -1,8 +1,8 @@
 """Reads the other services over HTTP, with short timeouts so the shop never hangs."""
 import httpx
 
-from ..domain.models import Offer, ServiceState
-from ..domain.ports import OfferReader, ServiceMonitor
+from ..domain.models import NO_ADVICE, Advice, Offer, ServiceState
+from ..domain.ports import OfferReader, Recommender, ServiceMonitor
 
 FAST = httpx.Timeout(1.5)
 
@@ -17,6 +17,29 @@ class CampaignServiceOffers(OfferReader):
             return [Offer(o["segment"], o["discount"], o["message_ar"], o["message_en"], o["products"]) for o in answer]
         except (httpx.HTTPError, ValueError, KeyError):
             return []
+
+
+class PersonalizationService(Recommender):
+    def __init__(self, url: str, store_key: str, transport: httpx.BaseTransport | None = None):
+        self.http = httpx.Client(base_url=url, headers={"x-store-key": store_key}, timeout=FAST, transport=transport)
+
+    def advice(self, customer_id: str) -> Advice:
+        try:
+            return Advice(**self.http.get(f"/recommendations/{customer_id}").raise_for_status().json())
+        except (httpx.HTTPError, ValueError, TypeError):
+            return NO_ADVICE
+
+    def record(self, customer_id: str, kind: str, sku: str) -> bool:
+        try:
+            return self.http.post("/events", json={"customer_id": customer_id, "kind": kind, "sku": sku}).is_success
+        except httpx.HTTPError:
+            return False
+
+    def overview(self) -> dict | None:
+        try:
+            return self.http.get("/overview", timeout=10).raise_for_status().json()
+        except (httpx.HTTPError, ValueError):
+            return None
 
 
 class HttpServiceMonitor(ServiceMonitor):

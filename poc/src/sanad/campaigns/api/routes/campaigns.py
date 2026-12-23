@@ -3,8 +3,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 
+from ....shared.web.access import shop_only
 from ...domain.models import Permission, Staff
-from ..dependencies import may, signed_in, the_shop
+from ..dependencies import may, signed_in
 from ..schemas import AgentReplyView, ApprovalForm, CampaignView, LiveOfferView, ManagerMessage, SummaryView
 
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
@@ -15,7 +16,7 @@ MayApproveBig = Annotated[Staff, Depends(may(Permission.APPROVE_BIG))]
 MayStop = Annotated[Staff, Depends(may(Permission.STOP))]
 
 
-@router.get("/live", dependencies=[Depends(the_shop)])
+@router.get("/live", dependencies=[Depends(shop_only)])
 def live(request: Request) -> list[LiveOfferView]:
     return request.app.state.campaigns.live_offers()
 
