@@ -1,11 +1,8 @@
-"""Plays the model's part without a model, so the agent loop can be tested and shown anywhere.
-
-It understands a few fixed phrases. It is not intelligent, and it goes through the same tools and rules.
-"""
+"""Plays the model's part with a few fixed phrases, so the agent loop can be tested without a model."""
 import json
 import re
 
-from ...shared.llm.ports import ModelTurn, ToolCall
+from ...shared.llm.models import Message, ModelTurn, Role, ToolCall, ToolSpec
 
 SKU = r"[A-Z]{3}-\d{3,4}"
 
@@ -16,11 +13,11 @@ class OfflinePlanner:
     def complete(self, system: str, user: str, schema: dict | None = None) -> str:
         return ""
 
-    def next_turn(self, messages: list[dict], tools: list[dict]) -> ModelTurn:
-        state = json.loads(messages[0]["content"].split("CURRENT STATE:\n", 1)[1])
-        last_user = max(i for i, m in enumerate(messages) if m["role"] == "user")
-        text, results = messages[last_user]["content"], [m for m in messages[last_user:] if m["role"] == "tool"]
-        done = {m["tool_name"]: m["content"] for m in results}
+    def next_turn(self, messages: list[Message], tools: list[ToolSpec]) -> ModelTurn:
+        state = json.loads(messages[0].content.split("CURRENT STATE:\n", 1)[1])
+        last_user = max(i for i, m in enumerate(messages) if m.role is Role.USER)
+        text, results = messages[last_user].content, [m for m in messages[last_user:] if m.role is Role.TOOL]
+        done = {m.tool_name: m.content for m in results}
         if "update_brief" not in done and (changes := self._changes(text, state["brief"])):
             return ModelTurn(calls=[ToolCall("update_brief", changes)])
         brief = state["brief"]

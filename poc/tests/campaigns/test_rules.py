@@ -1,6 +1,6 @@
 import pytest
 
-from sanad.campaigns.domain.models import APPROVED, WAITING_FOR_LEAD, Brief, Draft, Product
+from sanad.campaigns.domain.models import Brief, Draft, DraftStatus, Product
 from sanad.campaigns.domain.rules import NotAllowed, approve_as_lead, approve_as_manager, choose_products, problems
 
 HEADPHONES = Product("AUD-101", "Headphones", "electronics", 240, 299, 180)
@@ -21,8 +21,8 @@ def test_low_margin_and_low_stock_are_caught():
 
 
 def test_big_campaigns_need_two_people():
-    assert approve_as_manager(draft(), 1) == APPROVED
-    assert approve_as_manager(draft(discount=30), 1) == approve_as_manager(draft(audience=20_000), 1) == WAITING_FOR_LEAD
+    assert approve_as_manager(draft(), 1) == DraftStatus.APPROVED
+    assert approve_as_manager(draft(discount=30), 1) == approve_as_manager(draft(audience=20_000), 1) == DraftStatus.WAITING_FOR_LEAD
 
 
 def test_only_the_reviewed_version_can_be_approved():

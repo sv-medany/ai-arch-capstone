@@ -27,7 +27,8 @@ The services never import each other. They have separate databases, roles and to
 | Abstract factory | `shared/llm/factory.py` | Chat and embedding models are created as a matching set |
 | Gateway with circuit breaker | `shared/llm/gateway.py` | One way to reach a model; a sick host is left alone for a minute |
 | Repository | `*_repository.py` | SQL stays in one place |
-| Tool registry | `campaigns/application/tools.py` | A new agent tool is one new class |
+| Toolbox | `campaigns/application/tools.py` | A new agent tool is one new class; inputs are checked before it runs |
+| Data classes | `domain/models.py`, `shared/llm/models.py`, `campaigns/application/tool_models.py` | Every layer passes named fields, not loose dictionaries |
 | Composition root | `bootstrap.py` in each service | The only file that connects everything |
 
 ## Run with local Qwen models

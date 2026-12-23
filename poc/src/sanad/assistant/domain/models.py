@@ -29,15 +29,57 @@ class Order:
     bought: str
 
 
+@dataclass(frozen=True)
+class Turn:
+    question: str
+    answer: str
+
+
+@dataclass
+class PinnedFacts:
+    """Facts that must survive a long chat. A new value replaces the old one."""
+    order_id: str | None = None
+    product: str | None = None
+
+
+@dataclass
+class ConversationState:
+    """What is stored for a conversation besides its turns."""
+    pinned: PinnedFacts = field(default_factory=PinnedFacts)
+    summary: str = ""
+
+
 @dataclass
 class Memory:
-    """What we remember about a conversation: hybrid compaction."""
-    pinned: dict = field(default_factory=dict)
+    """What the next answer may use: pinned facts, a summary and the latest turns."""
+    pinned: PinnedFacts = field(default_factory=PinnedFacts)
     summary: str = ""
-    recent: list = field(default_factory=list)      # [(question, answer), ...]
+    recent: list[Turn] = field(default_factory=list)
 
 
 @dataclass
+class Trace:
+    """One record per step, for the demo page, the evals and monitoring."""
+    question: str
+    roads: list[str] = field(default_factory=lambda: ["blocked"])
+    query: str | None = None
+    policy_date: str | None = None
+    sources: list[str] = field(default_factory=list)
+    scores: list[float] = field(default_factory=list)
+    model: str | None = None
+    problems: list[str] = field(default_factory=list)
+    ms: int = 0
+
+
+@dataclass(frozen=True)
+class ChatContext:
+    """Who is asking and when. The customer ID always comes from a verified token."""
+    customer_id: str
+    conversation: str
+    today: str
+
+
+@dataclass(frozen=True)
 class Reply:
     answer: str
-    trace: dict
+    trace: Trace

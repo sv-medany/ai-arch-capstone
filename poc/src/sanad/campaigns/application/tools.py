@@ -1,105 +1,114 @@
-"""The agent's tools. There is no send tool and no approve tool, on purpose.
-
-Each tool returns text for the model. Add a tool by writing a class and listing it in TOOLS.
-"""
+"""The agent's tools. There is no send tool and no approve tool, on purpose."""
 import json
 from typing import Protocol
 
-from ..domain.models import Draft, Session
+from pydantic import ValidationError
+
+from ...shared.llm.models import ToolCall, ToolSpec
+from ..domain.models import Draft
 from ..domain.ports import AudienceCounter, Catalogue
 from ..domain.rules import choose_products, is_high_risk, problems
-
-TEXT, SKUS = {"type": "string"}, {"type": "array", "items": {"type": "string"}}
+from .tool_models import CountAudienceInput, FindProductsInput, SaveDraftInput, ToolContext, ToolInput, ToolResult, UpdateBriefInput
 
 
 class Tool(Protocol):
     name: str
     description: str
-    parameters: dict
+    accepts: type[ToolInput]
 
-    def run(self, session: Session, arguments: dict) -> str: ...
+    def run(self, context: ToolContext, given: ToolInput) -> ToolResult: ...
 
 
 class UpdateBrief:
     name = "update_brief"
-    description = "Record what the manager decided. Send only the fields that changed. Lists replace the old list."
-    parameters = {"goal": TEXT, "segment": TEXT, "discount": {"type": "integer", "minimum": 0, "maximum": 70}, "must_include": SKUS, "must_leave_out": SKUS}
+    description = "Record what the manager decided. Send only the fields that changed."
+    accepts = UpdateBriefInput
 
     def __init__(self, catalogue: Catalogue, audience: AudienceCounter):
         self.catalogue, self.audience = catalogue, audience
 
-    def run(self, session: Session, arguments: dict) -> str:
-        changes = {k: v for k, v in arguments.items() if k in self.parameters and v is not None}
-        if "segment" in changes and changes["segment"] not in self.audience.segments():
-            return f"Unknown segment. Choose one of: {', '.join(self.audience.segments())}"
-        if "discount" in changes and not 0 <= int(changes["discount"]) <= 70:
-            return "The discount must be between 0 and 70"
-        for key in ("must_include", "must_leave_out"):
-            unknown = set(changes.get(key, [])) - {p.sku for p in self.catalogue.get(session.category, changes.get(key, []))}
-            if unknown:
-                return f"Not in your category: {', '.join(sorted(unknown))}"
-        for key, value in changes.items():
-            setattr(session.brief, key, int(value) if key == "discount" else value)
-        return f"Saved: {json.dumps(changes, ensure_ascii=False)}"
+    def run(self, context: ToolContext, given: UpdateBriefInput) -> ToolResult:
+        if given.segment is not None and given.segment not in self.audience.segments():
+            return unknown_segment(self.audience)
+        wanted = {*(given.must_include or []), *(given.must_leave_out or [])}
+        if unknown := wanted - {p.sku for p in self.catalogue.get(context.category, list(wanted))}:
+            return ToolResult(False, f"Not in your category: {', '.join(sorted(unknown))}")
+        changes = given.model_dump(exclude_none=True)
+        for name, value in changes.items():
+            setattr(context.brief, name, value)
+        return ToolResult(True, f"Saved: {json.dumps(changes, ensure_ascii=False)}")
 
 
 class FindProducts:
     name = "find_products"
-    description = "Search the manager's own category. Leave words empty to list everything."
-    parameters = {"words": TEXT}
+    description = "Search the manager's own category."
+    accepts = FindProductsInput
 
     def __init__(self, catalogue: Catalogue):
         self.catalogue = catalogue
 
-    def run(self, session: Session, arguments: dict) -> str:
-        found = self.catalogue.search(session.category, str(arguments.get("words", "")))
-        return "\n".join(f"{p.sku}: {p.name}, {p.stock} in stock, SAR {p.price:.0f}" for p in found) or "Nothing found"
+    def run(self, context: ToolContext, given: FindProductsInput) -> ToolResult:
+        found = self.catalogue.search(context.category, given.words)
+        return ToolResult(True, "\n".join(f"{p.sku}: {p.name}, {p.stock} in stock, SAR {p.price:.0f}" for p in found) or "Nothing found")
 
 
 class CountAudience:
     name = "count_audience"
     description = "How many customers in a segment have agreed to marketing messages."
-    parameters = {"segment": TEXT}
+    accepts = CountAudienceInput
 
     def __init__(self, audience: AudienceCounter):
         self.audience = audience
 
-    def run(self, session: Session, arguments: dict) -> str:
-        segment = arguments.get("segment")
-        if segment not in self.audience.segments():
-            return f"Unknown segment. Choose one of: {', '.join(self.audience.segments())}"
-        return f"{self.audience.count(segment)} customers"
+    def run(self, context: ToolContext, given: CountAudienceInput) -> ToolResult:
+        if given.segment not in self.audience.segments():
+            return unknown_segment(self.audience)
+        return ToolResult(True, f"{self.audience.count(given.segment)} customers")
 
 
 class SaveDraft:
     name = "save_draft"
     description = "Save a new draft version. The manager's included and left-out products are always applied."
-    parameters = {"products": SKUS, "message_ar": TEXT, "message_en": TEXT}
+    accepts = SaveDraftInput
 
     def __init__(self, catalogue: Catalogue, audience: AudienceCounter):
         self.catalogue, self.audience = catalogue, audience
 
-    def run(self, session: Session, arguments: dict) -> str:
-        brief = session.brief
+    def run(self, context: ToolContext, given: SaveDraftInput) -> ToolResult:
+        brief = context.brief
         if not brief.segment:
-            return "Not saved. Ask the manager which segment to target"
-        messages = {k: str(arguments.get(k, "")).strip() for k in ("message_ar", "message_en")}
-        if not all(messages.values()):
-            return "Not saved. Both an Arabic and an English message are needed"
-        skus = choose_products(self.catalogue.get(session.category, arguments.get("products") or []), brief)
-        products = self.catalogue.get(session.category, skus)
-        if found := problems(products, brief, brief.discount):
-            return "Not saved. " + "; ".join(found)
-        version = session.draft.version + 1 if session.draft else 1
-        session.draft = Draft(version, skus, brief.discount, brief.segment, self.audience.count(brief.segment), **messages)
-        return f"Saved version {version} with {', '.join(skus)}." + (" It will also need the marketing lead." if is_high_risk(session.draft) else "")
+            return ToolResult(False, "Not saved. Ask the manager which segment to target")
+        skus = choose_products(self.catalogue.get(context.category, given.products), brief)
+        if found := problems(self.catalogue.get(context.category, skus), brief, brief.discount):
+            return ToolResult(False, "Not saved. " + "; ".join(found))
+        version = context.draft.version + 1 if context.draft else 1
+        context.draft = Draft(version, skus, brief.discount, brief.segment, self.audience.count(brief.segment), given.message_ar, given.message_en)
+        return ToolResult(True, f"Saved version {version} with {', '.join(skus)}." + (" It will also need the marketing lead." if is_high_risk(context.draft) else ""))
 
 
-def build_tools(catalogue: Catalogue, audience: AudienceCounter) -> dict[str, Tool]:
-    tools = (UpdateBrief(catalogue, audience), FindProducts(catalogue), CountAudience(audience), SaveDraft(catalogue, audience))
-    return {t.name: t for t in tools}
+def unknown_segment(audience: AudienceCounter) -> ToolResult:
+    return ToolResult(False, f"Unknown segment. Choose one of: {', '.join(audience.segments())}")
 
 
-def describe(tools: dict[str, Tool]) -> list[dict]:
-    """The format models expect."""
-    return [{"type": "function", "function": {"name": t.name, "description": t.description, "parameters": {"type": "object", "properties": t.parameters}}} for t in tools.values()]
+class Toolbox:
+    """The only way the agent reaches a tool: finds it, checks the input, runs it."""
+
+    def __init__(self, tools: list[Tool]):
+        self.tools = {t.name: t for t in tools}
+
+    def specs(self) -> list[ToolSpec]:
+        return [ToolSpec(t.name, t.description, t.accepts.model_json_schema()) for t in self.tools.values()]
+
+    def run(self, call: ToolCall, context: ToolContext) -> ToolResult:
+        tool = self.tools.get(call.name)
+        if tool is None:
+            return ToolResult(False, f"There is no tool called {call.name}")
+        try:
+            given = tool.accepts.model_validate(call.arguments)
+        except ValidationError as error:
+            return ToolResult(False, "Wrong input: " + "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in error.errors()))
+        return tool.run(context, given)
+
+
+def build_toolbox(catalogue: Catalogue, audience: AudienceCounter) -> Toolbox:
+    return Toolbox([UpdateBrief(catalogue, audience), FindProducts(catalogue), CountAudience(audience), SaveDraft(catalogue, audience)])

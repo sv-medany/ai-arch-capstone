@@ -1,7 +1,8 @@
 """Local Qwen models through Ollama's HTTP API."""
 import httpx
 
-from .ports import ModelTurn, ModelUnavailable, ToolCall
+from .models import Message, ModelTurn, Role, ToolCall, ToolSpec
+from .ports import ModelUnavailable
 
 
 class OllamaClient:
@@ -30,14 +31,14 @@ class OllamaChat:
         self.name = f"{model} at {client.url}"
 
     def complete(self, system: str, user: str, schema: dict | None = None) -> str:
-        messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        messages = [Message(Role.SYSTEM, system), Message(Role.USER, user)]
         text = self._ask(messages, {"format": schema} if schema else {}).get("content", "").strip()
         if not text:
             raise ModelUnavailable(f"{self.name} returned no text")
         return text
 
-    def next_turn(self, messages: list[dict], tools: list[dict]) -> ModelTurn:
-        message = self._ask(messages, {"tools": tools})
+    def next_turn(self, messages: list[Message], tools: list[ToolSpec]) -> ModelTurn:
+        message = self._ask(messages, {"tools": [_tool_json(t) for t in tools]})
         try:
             calls = [ToolCall(c["function"]["name"], dict(c["function"].get("arguments") or {})) for c in message.get("tool_calls") or []]
         except (KeyError, TypeError, ValueError) as error:
@@ -47,10 +48,23 @@ class OllamaChat:
             raise ModelUnavailable(f"{self.name} returned nothing")
         return ModelTurn(text, calls)
 
-    def _ask(self, messages: list[dict], extra: dict) -> dict:
+    def _ask(self, messages: list[Message], extra: dict) -> dict:
         return self.client.post("/api/chat", {
-            "model": self.model, "messages": messages, "stream": False, "think": False, "keep_alive": "30m",
+            "model": self.model, "messages": [_message_json(m) for m in messages], "stream": False, "think": False, "keep_alive": "30m",
             "options": {"temperature": 0, "num_ctx": self.context_tokens, "num_predict": 600}, **extra}).get("message") or {}
+
+
+def _message_json(message: Message) -> dict:
+    body: dict = {"role": message.role.value, "content": message.content}
+    if message.tool_calls:
+        body["tool_calls"] = [{"function": {"name": c.name, "arguments": c.arguments}} for c in message.tool_calls]
+    if message.tool_name:
+        body["tool_name"] = message.tool_name
+    return body
+
+
+def _tool_json(tool: ToolSpec) -> dict:
+    return {"type": "function", "function": {"name": tool.name, "description": tool.description, "parameters": tool.parameters}}
 
 
 class OllamaEmbedder:
