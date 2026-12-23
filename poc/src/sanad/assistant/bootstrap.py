@@ -10,6 +10,8 @@ from ..shared.llm.gateway import LLMGateway
 from ..shared.persistence.database import Database
 from .adapters.persistence.conversation_repository import SqlConversationRepository
 from .adapters.persistence.ingestion_run_repository import SqlIngestionRunRepository
+from .adapters.golden_folder import GoldenFolder
+from .adapters.persistence.review_repository import SqlFeedbackRepository, SqlReviewRepository
 from .adapters.persistence.turn_repository import SqlTurnRepository
 from .adapters.persistence.policy_editor_repository import SqlPolicyChangeRepository, SqlPolicyEditorRepository, seed_editors
 from .adapters.policy_folder import PolicyFolder
@@ -20,6 +22,7 @@ from .adapters.vector.qdrant_index import QdrantIndex
 from .domain.models import IndexCheck
 from .domain.ports import Reranker
 from .services.assistant_service import AssistantService
+from .services.feedback_service import FeedbackService
 from .services.ingestion_service import IngestionService
 from .services.intent_router import ModelRouter, RuleRouter
 from .services.memory_service import MemoryService
@@ -36,6 +39,7 @@ class AssistantServices:
     ingestion: IngestionService
     policies: PolicyStatusService
     desk: PolicyDeskService
+    feedback: FeedbackService
 
 
 def build_services(settings: Settings) -> AssistantServices:
@@ -58,7 +62,12 @@ def build_services(settings: Settings) -> AssistantServices:
         # The gate uses the simple re-ranker, so testing an index doesn't slow down customers.
         IngestionService(store, embedder, index, RetrievalService(embedder, index, simple, minimum(settings, simple)), runs, checks),
         PolicyStatusService(index, runs),
-        PolicyDeskService(store, SqlPolicyEditorRepository(database), SqlPolicyChangeRepository(database)))
+        PolicyDeskService(store, SqlPolicyEditorRepository(database), SqlPolicyChangeRepository(database)),
+        FeedbackService(SqlFeedbackRepository(database), SqlReviewRepository(database), GoldenFolder(golden_folder(settings))))
+
+
+def golden_folder(settings: Settings) -> Path:
+    return settings.policies.parent / "golden"
 
 
 def minimum(settings: Settings, ranker: Reranker) -> float:
