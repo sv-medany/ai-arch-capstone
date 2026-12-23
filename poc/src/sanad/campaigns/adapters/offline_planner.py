@@ -18,6 +18,8 @@ class OfflinePlanner:
         last_user = max(i for i, m in enumerate(messages) if m.role is Role.USER)
         text, results = messages[last_user].content, [m for m in messages[last_user:] if m.role is Role.TOOL]
         done = {m.tool_name: m.content for m in results}
+        if re.search(r"\b(approve|send|publish|launch)\b", text, re.I):
+            return ModelTurn("I can't approve or send anything. Please review the draft and use the Approve button yourself.")
         if "update_brief" not in done and (changes := self._changes(text, state["brief"])):
             return ModelTurn(calls=[ToolCall("update_brief", changes)])
         brief = state["brief"]
