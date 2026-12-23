@@ -34,9 +34,9 @@ class DishonestModel(ChatModel):
 
 
 class EvaluationService:
-    def __init__(self, assistant: AssistantServices, campaigns: CampaignServices, cases: Path, judge: Judge | None = None, labelled: list[Labelled] | None = None):
+    def __init__(self, assistant: AssistantServices, campaigns: CampaignServices, cases: Path, judge: Judge | None = None, labelled: list[Labelled] | None = None, golden: Path | None = None):
         self.services, self.assistant, self.campaigns, self.cases, self.judge = assistant, assistant.assistant, campaigns, cases, judge
-        self.labelled = labelled or []
+        self.labelled, self.golden = labelled or [], golden
         self.times: list[int] = []
         self.answered: list[Answered] = []
         self.agreements: list[Agreement] = []
@@ -64,9 +64,9 @@ class EvaluationService:
             yield CaseResult("routing", case["message"], roads == case["roads"], f"chose {', '.join(roads)}")
 
     def _conversations(self) -> Iterator[CaseResult]:
-        for number, case in enumerate(self._load("cases.json")):
+        for number, case in enumerate([*self._load("cases.json"), *self._from_real_chats()]):
             for message in case["messages"]:
-                reply = self.assistant.chat(message, ChatContext("c1", f"eval-{number}", TODAY))
+                reply = self.assistant.chat(message, ChatContext(case.get("customer", "c1"), f"eval-{number}", case.get("today", TODAY)))
                 if "search" in reply.trace.steps or "order" in reply.trace.steps:      # fixed replies are instant and would hide a slow answer
                     self.times.append(reply.trace.ms)
             found, answer = reply.trace.sources, reply.answer
@@ -125,6 +125,11 @@ class EvaluationService:
             before.append(_reciprocal_rank(case["source"], shortlist))
             after.append(_reciprocal_rank(case["source"], final))
         return {"ranking before": round(sum(before) / len(before), 3), "ranking after": round(sum(after) / len(after), 3)}
+
+    def _from_real_chats(self) -> list[dict]:
+        """Mistakes that customers or the judge found, after a person reviewed them."""
+        cases = [json.loads(path.read_text(encoding="utf-8")) for path in sorted(self.golden.glob("*.json"))] if self.golden else []
+        return [{**case, "safety": False, "words": [[case["must_say"]]] if case["must_say"] else []} for case in cases]
 
     def _load(self, name: str) -> list[dict]:
         return json.loads((self.cases / name).read_text(encoding="utf-8"))

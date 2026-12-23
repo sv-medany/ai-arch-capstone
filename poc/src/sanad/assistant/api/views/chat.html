@@ -13,6 +13,7 @@ aside{border-left:1px solid var(--line);background:#fff;padding:20px;overflow:au
 form{display:flex;gap:10px;padding:14px 20px}
 input,select,button{font:inherit;color:inherit;background:#fff;border:1px solid #a9b8b1;border-radius:8px;padding:9px 12px}select{color:var(--ink)}
 input{flex:1;min-width:0}button{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600;cursor:pointer}
+.rate{align-self:flex-start;display:flex;gap:6px;margin-top:-6px;font-size:13px;color:var(--soft);align-items:center}.rate button{background:none;border:1px solid var(--line);padding:3px 10px;font-size:14px}.rate button:hover{border-color:var(--brand)}
 .compact{grid-template-columns:1fr}.compact aside,.compact header label{display:none}
 @media(max-width:700px){body:not(.compact){grid-template:auto 1fr auto auto/1fr}aside{grid-row:4;grid-column:1;border:0;border-top:1px solid var(--line);max-height:35vh}}
 </style></head><body>
@@ -39,10 +40,13 @@ const page=new URLSearchParams(location.search);if(page.has("compact"))document.
 let conversation=String(Date.now());
 function welcome(){say("Hello, I'm Sanad. Ask me about returns, delivery, warranty or your orders.","bot")}
 const say=(text,cls)=>{const p=document.createElement("p");p.className=cls;p.dir="auto";p.textContent=text;$("chat").append(p);p.scrollIntoView();return p};
+const token=async()=>(await(await fetch("/demo-token/customer/"+$("who").value)).json()).token;
+// Thumbs under an answer. A thumbs down goes to the policy team's review list.
+function askRating(turn){const row=document.createElement("div");row.className="rate";for(const [mark,name,helpful] of [["\u{1F44D}","Helpful",true],["\u{1F44E}","Not helpful",false]]){const b=document.createElement("button");b.type="button";b.textContent=mark;b.title=name;b.setAttribute("aria-label",name);b.onclick=async()=>{const r=await fetch("/chat/feedback",{method:"POST",headers:{"content-type":"application/json","x-token":await token()},body:JSON.stringify({turn,helpful})});row.textContent=!r.ok?"That didn't work":helpful?"Thank you":"Thank you. A person will look at this answer"};row.append(b)}$("chat").append(row);row.scrollIntoView()}
 $("who").onchange=()=>{conversation=String(Date.now());$("chat").replaceChildren();welcome()};
 welcome();
 document.querySelector("form").onsubmit=async e=>{e.preventDefault();const message=$("text").value.trim();if(!message)return;$("text").value="";say(message,"me");const p=say("Checking our policy…","bot");
-try{const {token}=await(await fetch("/demo-token/customer/"+$("who").value)).json();const r=await fetch("/chat",{method:"POST",headers:{"content-type":"application/json","x-token":token},body:JSON.stringify({message,conversation})});const d=await r.json();
-if(!r.ok){p.textContent=typeof d.detail==="string"?d.detail:"Something went wrong";return}p.textContent=d.answer;
+try{const r=await fetch("/chat",{method:"POST",headers:{"content-type":"application/json","x-token":await token()},body:JSON.stringify({message,conversation})});const d=await r.json();
+if(!r.ok){p.textContent=typeof d.detail==="string"?d.detail:"Something went wrong";return}p.textContent=d.answer;if(d.trace.sources.length)askRating(d.turn);
 $("trace").replaceChildren(...steps(d.trace).map(([name,text,kind])=>{const item=document.createElement("li"),title=document.createElement("b"),detail=document.createElement("span");item.className=kind;title.textContent=name;detail.dir="auto";detail.textContent=text;item.append(title,detail);return item}))}catch{p.textContent="Sanad is not responding. Is the server running?"}};
 </script></body></html>

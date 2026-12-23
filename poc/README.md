@@ -42,7 +42,7 @@ On Mac or Linux without PowerShell: copy `.env.example` to `.env`, then run `doc
 | `kafka` | Shop events | Event Stream |
 | `clickhouse` | Customer history for analytics | Customer Store |
 | `redis` | Segments and lists for the shop | Feature Store |
-| `airflow` | The nightly job | Orchestrator |
+| `airflow` | The nightly jobs: personalization, and grading of real answers | Orchestrator |
 | `mlflow` | Every tested agent version and its scores | Registry |
 
 Without the models it needs about 4 GB of memory. Ollama runs on Windows itself, so it can use the graphics card. If it is not installed, `compose.gpu.yaml` runs it in Docker.
@@ -76,6 +76,14 @@ docker compose run --rm demo python -m sanad.quality.run --history
 A version is released only if every safety case passes, each stage reaches its minimum, nothing got worse since the last released version, and P95 stays under 4 seconds (`SANAD_ANSWER_SECONDS`). Routing must reach 95% with real models. Offline, word rules replace the router, so the minimum there is 70%. The report names what changed and why it was blocked.
 
 **The judge.** A model from another family (`gemma3:4b`) reads each answer next to its evidence and says whether it is supported and correct. It doesn't know which version wrote it, and it runs after all answers are timed. First it must agree with the 30 labelled answers in `evals/judge_cases.json`: Cohen's kappa of 0.6 or more, separately for Arabic and English. If it agrees less, its scores are left out. Offline, word rules stand in for it: they compare numbers, sources and conditions, and pass the same agreement check (0.71 to 1.00). The labels were written together with the cases; a second person should still confirm them. The cases are in [evals/](evals/).
+
+## When an answer is bad
+1. A customer clicks 👎, or the nightly judge gives a low score.
+2. The answer waits on the policy desk under **Answers to review**, next to the evidence it was based on.
+3. The policy team names the cause, the clause with the right answer and a word the answer must mention.
+4. The question joins the tests in `data/golden`. The release gate asks it for every later version.
+
+Airflow runs `nightly_grading` at 03:37 in Riyadh. The judge must first agree with people, then it reads 5% of the last day's answers. If fewer than 95% of the week's graded answers are supported, the last step turns red. To read more, start it by hand and change `share`.
 
 ## Code
 | Package | Deployed alone? | Can it change anything? |

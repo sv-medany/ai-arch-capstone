@@ -2,7 +2,7 @@
 import sys
 from dataclasses import replace
 
-from ..assistant.bootstrap import build_services, with_policies
+from ..assistant.bootstrap import build_services, golden_folder, with_policies
 from ..campaigns.bootstrap import build_campaigns
 from ..shared.config import Settings
 from .adapters.file_registry import FileRegistry
@@ -28,7 +28,7 @@ def main() -> int:
     private = replace(settings, qdrant_url=":memory:", assistant_database=":memory:", campaigns_database=":memory:")
     campaigns = build_campaigns(private)
     judge = build_judge(settings)
-    evaluation = EvaluationService(with_policies(build_services(private), private), campaigns, EVALS, judge, labelled_answers(EVALS / "judge_cases.json"))
+    evaluation = EvaluationService(with_policies(build_services(private), private), campaigns, EVALS, judge, labelled_answers(EVALS / "judge_cases.json"), golden_folder(settings))
     version = current_version(settings, campaigns)
     print(f"Testing agent version {version.id} ({setup})\n")
     results = []

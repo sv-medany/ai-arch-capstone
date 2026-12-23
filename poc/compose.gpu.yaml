@@ -23,5 +23,6 @@ services:
   campaigns: {environment: *ollama}
   store: {environment: *ollama}
   demo: {environment: *ollama}
+  airflow: {environment: *ollama}
 
 volumes: {ollama: {}}

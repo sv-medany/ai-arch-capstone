@@ -33,9 +33,9 @@ class AssistantService:
             answer = self._answer(checked.text, arabic, memory, context, trace, started) if checked.safe else FIXED["blocked"][arabic]
         except IndexUnavailable:                               # orders and small talk still work without the index
             trace.problems, answer = ["the policy index is not answering"], FIXED["human"][arabic]
-        self.memory.remember(context.conversation, context.customer_id, Turn(checked.text, answer), memory.pinned)
+        turn = self.memory.remember(context.conversation, context.customer_id, Turn(checked.text, answer, trace.evidence), memory.pinned)
         trace.ms = round((time.perf_counter() - started) * 1000)
-        return Reply(answer, trace)
+        return Reply(answer, trace, turn)
 
     def _answer(self, text: str, arabic: bool, memory: Memory, context: ChatContext, trace: Trace, started: float) -> str:
         pinned = memory.pinned
