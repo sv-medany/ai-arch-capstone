@@ -10,7 +10,7 @@ from sanad.store.domain.models import Item, Offer
 from sanad.store.domain.pricing import offers_for, price
 from sanad.store.services.home_service import HomeService
 
-HEADPHONES = Item("AUD-101", "Headphones", "electronics", "", 200, True)
+HEADPHONES = Item("AUD-101", "Headphones", "electronics", "", 200, 240)
 
 
 def offer(segment, discount, *products):
@@ -39,7 +39,7 @@ def test_the_shop_keeps_working_when_campaigns_are_down(answer):
 
 def test_pages_load():
     client = TestClient(create_app(Settings(mode="offline", campaigns_url="http://127.0.0.1:9", personalization_url="http://127.0.0.1:9", assistant_url="http://127.0.0.1:9")))
-    assert "demo shop" in client.get("/").text and "doing now" in client.get("/system.html").text
+    assert "Sanad store" in client.get("/").text and "doing now" in client.get("/system.html").text
     assert {s["is_up"] for s in client.get("/api/system").json()} == {False}
     assert client.get("/api/home?customer=nobody").json()["greeting"] == "Guest"
 
