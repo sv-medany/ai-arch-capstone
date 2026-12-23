@@ -30,7 +30,8 @@ def run_case(assistant, number, case):
     found, answer = reply.trace.sources, reply.answer
     right_source = case["source"] in found if case["source"] else not found
     right_words = answer == FIXED[case["fixed"]][case["arabic"]] if "fixed" in case else all(any(w in answer for w in group) for group in case["words"])
-    return right_source and right_words, reply
+    right_road = "roads" not in case or reply.trace.roads == case["roads"]
+    return right_source and right_words and right_road, reply
 
 
 def main() -> int:

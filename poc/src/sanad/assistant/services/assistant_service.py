@@ -10,15 +10,16 @@ from ..domain.deadlines import Deadline, deadlines
 from ..domain.models import ChatContext, Chunk, Memory, Order, Reply, Trace, Turn
 from ..domain.output_guard import output_guard
 from ..domain.ports import IndexUnavailable, OrderReader
-from ..domain.routing import claims_purchase, find_order_number, find_product, rewrite, route
+from ..domain.routing import claims_purchase, find_order_number, find_product, rewrite
+from .intent_router import OUT_OF_SCOPE, IntentRouter
 from .memory_service import MemoryService
 from .messages import ARABIC, FIXED, LAST_DAY, SYSTEM, TODAYS_POLICY
 from .retrieval_service import RetrievalService
 
 
 class AssistantService:
-    def __init__(self, retrieve: RetrievalService, orders: OrderReader, memory: MemoryService, gateway: LLMGateway):
-        self.retrieve, self.orders, self.memory, self.gateway = retrieve, orders, memory, gateway
+    def __init__(self, router: IntentRouter, retrieve: RetrievalService, orders: OrderReader, memory: MemoryService, gateway: LLMGateway):
+        self.router, self.retrieve, self.orders, self.memory, self.gateway = router, retrieve, orders, memory, gateway
 
     def chat(self, message: str, context: ChatContext) -> Reply:
         started = time.perf_counter()
@@ -39,10 +40,12 @@ class AssistantService:
         text = finish_earlier_question(text, memory)
         pinned.product = find_product(text) or pinned.product          # a new value replaces the old one
         pinned.order_id = find_order_number(text) or pinned.order_id
-        roads = route(text, pinned)
+        roads = self.router.choose(text, pinned)
         trace.roads = sorted(roads)
         if "small_talk" in roads:
             return FIXED["hello"][arabic]
+        if OUT_OF_SCOPE in roads:
+            return FIXED["out_of_scope"][arabic]
 
         order = None
         if "order" in roads:
