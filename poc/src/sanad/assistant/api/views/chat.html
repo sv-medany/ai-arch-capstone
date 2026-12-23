@@ -25,7 +25,7 @@ const $=id=>document.getElementById(id);
 const seconds=ms=>ms<1000?ms+" ms":(ms/1000).toFixed(1)+" s";
 const percent=n=>Math.round(n*100)+"%";
 // The road a question took, one line per component. "stop" means the answer was decided there.
-function steps(t){const road=t.roads.join(" + "),fixed=!t.query&&!t.roads.includes("order"),list=[];
+function steps(t){const road=t.roads[0]==="blocked"?"":t.roads.join(" + "),fixed=!t.query&&!t.roads.includes("order"),list=[];
  list.push(["Input Guard",road?"passed":"stopped here: fixed reply",road?"":"stop"]);
  if(road)list.push(["Intent Router",`${road.replaceAll("_"," ")}, ${percent(t.confidence)} sure, by ${t.decided_by}`,fixed?"stop":""]);
  if(road&&!fixed){if(t.roads.includes("order"))list.push(["Order Tool","reads this customer's own orders",""]);
