@@ -8,7 +8,7 @@ class Item:
     category: str
     picture: str
     price: float
-    in_stock: bool
+    stock: int
 
 
 @dataclass(frozen=True)

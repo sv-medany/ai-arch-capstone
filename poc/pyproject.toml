@@ -20,7 +20,7 @@ where = ["src"]
 "sanad.assistant.adapters.persistence" = ["migrations/*.sql"]
 "sanad.campaigns.adapters.persistence" = ["migrations/*.sql"]
 "sanad.campaigns.api" = ["views/*"]
-"sanad.store.api" = ["views/*"]
+"sanad.store.api" = ["views/*", "views/*/*"]
 "sanad.personalization.adapters.clickhouse" = ["*.sql"]
 
 [tool.pytest.ini_options]

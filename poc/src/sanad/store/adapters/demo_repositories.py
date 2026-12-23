@@ -5,7 +5,7 @@ from ..domain.ports import CustomerRepository, ItemRepository
 
 class DemoItems(ItemRepository):
     def all(self) -> list[Item]:
-        return [Item(sku, name, category, picture, price, stock > 0) for sku, name, category, stock, price, _cost, picture in PRODUCTS]
+        return [Item(sku, name, category, picture, price, stock) for sku, name, category, stock, price, _cost, picture in PRODUCTS]
 
 
 class DemoCustomers(CustomerRepository):

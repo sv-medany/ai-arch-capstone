@@ -14,6 +14,7 @@ class ItemView(FromDomain):
     category: str
     picture: str
     price: float
+    stock: int
 
 
 class PricedItemView(FromDomain):
@@ -23,9 +24,11 @@ class PricedItemView(FromDomain):
 
 
 class OfferView(FromDomain):
+    segment: str
     discount: int
     message_ar: str
     message_en: str
+    products: list[str]
 
 
 class AdviceView(FromDomain):
