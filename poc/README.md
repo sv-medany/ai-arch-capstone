@@ -7,7 +7,7 @@ Everything runs on one laptop with Docker Compose. `demo.ps1` is the only script
 | `.\demo.ps1 up` | Builds the images, checks the models and starts everything |
 | `.\demo.ps1 play` | Plays the [demo](demo/README.md), one Enter per stage. `play dates router` plays only those |
 | `.\demo.ps1 check` | Plays the demo without stopping, then runs all automated tests |
-| `.\demo.ps1 publish my-policy.md` | Publishes a policy while customers are chatting |
+| `.\demo.ps1 publish my-policy.md` | Publishes a policy from the terminal. The policy desk does the same with a sign-in |
 | `.\demo.ps1 withdraw my-policy.md` | Takes it away again |
 | `.\demo.ps1 status`, `logs`, `down` | Look, read, stop |
 | `.\demo.ps1 reset` | Stops and deletes all data |
@@ -24,6 +24,7 @@ On Mac or Linux without PowerShell: copy `.env.example` to `.env`, then run `doc
 | Every service, up or down | http://localhost:8080/system.html | |
 | Staff portal | http://localhost:8001 | `noura` (electronics), `faisal` (grocery) or `layla` (marketing lead). Password: `sanad-demo` |
 | Customer assistant | http://localhost:8000 | |
+| Policy desk: upload a document, watch the pipeline | http://localhost:8000/desk | `mona` (policy team). Password: `sanad-demo` |
 | Airflow | http://localhost:8088 | |
 | MLflow | http://localhost:5000 | |
 

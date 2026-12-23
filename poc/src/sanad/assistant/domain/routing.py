@@ -54,5 +54,5 @@ def route(text: str, pinned: PinnedFacts) -> set[str]:
 def rewrite(text: str, pinned: PinnedFacts) -> str:
     """Make a follow-up searchable by adding the product it refers to."""
     clean = re.sub(r"\[[A-Z_]+\]", " ", ORDER.sub(" ", ORDER_NUMBER.sub(" ", hide_dates(text))))
-    clean = " ".join(clean.split())
+    clean = re.sub(r"\s+([?؟!.,])", r"\1", " ".join(clean.split()))
     return clean if find_product(clean) or not pinned.product else f"{clean} ({pinned.product})"

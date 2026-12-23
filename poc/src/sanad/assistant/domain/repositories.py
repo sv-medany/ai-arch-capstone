@@ -1,7 +1,7 @@
 """What must be stored. How it is stored belongs in adapters/persistence."""
 from abc import ABC, abstractmethod
 
-from .models import ConversationState, IngestionRun, Turn
+from .models import ConversationState, IngestionRun, PolicyChange, PolicyEditor, Turn
 
 
 class TurnRepository(ABC):
@@ -35,3 +35,21 @@ class IngestionRunRepository(ABC):
 
     @abstractmethod
     def latest(self, limit: int = 1) -> list[IngestionRun]: ...
+
+
+class PolicyEditorRepository(ABC):
+    @abstractmethod
+    def by_id(self, editor_id: str) -> PolicyEditor | None: ...
+
+    @abstractmethod
+    def by_username(self, username: str) -> tuple[PolicyEditor, str] | None: ...
+
+
+class PolicyChangeRepository(ABC):
+    """Who changed which document. Lines are only ever added."""
+
+    @abstractmethod
+    def add(self, document: str, action: str, editor_id: str) -> None: ...
+
+    @abstractmethod
+    def latest(self, limit: int) -> list[PolicyChange]: ...

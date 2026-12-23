@@ -28,4 +28,5 @@ STAFF = [                                                                       
     ("l1", "layla", "Layla", "marketing_lead", None, True),
     ("m3", "omar", "Omar", "category_manager", "electronics", False),
 ]
+POLICY_EDITORS = [("e1", "mona", "Mona")]                                                    # id, username, name
 CUSTOMERS = {"c1": ("Sara", "loyal"), "c2": ("Khalid", "new"), "c3": ("Reem", "at risk"), "c4": ("Huda", "new")}

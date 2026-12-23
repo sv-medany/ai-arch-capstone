@@ -36,6 +36,12 @@ class PolicyStore(ABC):
     @abstractmethod
     def documents(self) -> dict[str, str]: ...
 
+    @abstractmethod
+    def save(self, name: str, text: str) -> None: ...
+
+    @abstractmethod
+    def remove(self, name: str) -> None: ...
+
 
 class Reranker(ABC):
     """Scores from 0 to 1, so one minimum works for every re-ranker."""

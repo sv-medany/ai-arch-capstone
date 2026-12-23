@@ -64,3 +64,10 @@ def test_the_model_never_sees_the_customers_date():
     assistant.gateway = LLMGateway([spy])
     ask(assistant, "I bought order 1044 on 10 December 2026", "So can I return it until 3 January?")
     assert "2026-12-27" in spy.seen and "10 December" not in spy.seen and "3 January" not in spy.seen
+
+
+def test_two_customers_one_day_apart_get_different_answers(assistant):
+    question = "Can I return my headphones from order {}?"
+    sara, khalid = (assistant.chat(question.format(order), ChatContext(customer, "same question", "2026-12-23")).answer for customer, order in (("c1", "1044"), ("c2", "2076")))
+    assert "2026-12-27" in sara and "2027-01-02" in khalid
+    assert "can't find" in assistant.chat(question.format("2076"), ChatContext("c1", "not hers", "2026-12-23")).answer
