@@ -80,6 +80,7 @@ class Trace:
     deadlines: list[str] = field(default_factory=list)
     model: str | None = None
     problems: list[str] = field(default_factory=list)
+    steps: dict[str, int] = field(default_factory=dict)          # milliseconds per step
     ms: int = 0
 
 

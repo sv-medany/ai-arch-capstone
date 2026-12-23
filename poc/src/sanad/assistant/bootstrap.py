@@ -53,7 +53,8 @@ def build_services(settings: Settings) -> AssistantServices:
             retrieve=RetrievalService(embedder, index, ranker, minimum(settings, ranker)),
             orders=DemoOrders(),
             memory=MemoryService(SqlConversationRepository(database), SqlTurnRepository(database)),
-            gateway=gateway),
+            gateway=gateway,
+            seconds=settings.answer_seconds),
         # The gate uses the simple re-ranker, so testing an index doesn't slow down customers.
         IngestionService(store, embedder, index, RetrievalService(embedder, index, simple, minimum(settings, simple)), runs, checks),
         PolicyStatusService(index, runs),

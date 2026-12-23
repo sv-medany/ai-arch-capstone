@@ -22,6 +22,7 @@ input{flex:1;min-width:0}button{background:var(--brand);border-color:var(--brand
 <form><input id="text" dir="auto" autocomplete="off" maxlength="1000" placeholder="Ask about a return or an order" aria-label="Message" required><button>Send</button></form>
 <script>
 const $=id=>document.getElementById(id);
+const seconds=ms=>ms<1000?ms+" ms":(ms/1000).toFixed(1)+" s";
 const percent=n=>Math.round(n*100)+"%";
 // The road a question took, one line per component. "stop" means the answer was decided there.
 function steps(t){const road=t.roads.join(" + "),fixed=!t.query&&!t.roads.includes("order"),list=[];
@@ -32,7 +33,8 @@ function steps(t){const road=t.roads.join(" + "),fixed=!t.query&&!t.roads.includ
  list.push(["Cross-encoder",t.sources.length?t.sources.map((s,i)=>`${s} (${t.scores[i].toFixed(2)})`).join(", "):"nothing scored high enough: fixed reply",t.sources.length?"":"stop"])}
  if(t.deadlines.length)list.push(["Last day, calculated in code",t.deadlines.join(", "),""]);
  if(t.model)list.push(["Answer",t.model,""],["Output Guard",t.problems.length?t.problems.join(", "):"source, dates and days checked",t.problems.length?"stop":""])}
- list.push(["Total time",t.ms+" ms","skip"]);return list}
+ const parts=Object.entries(t.steps).filter(([,ms])=>ms>0).map(([name,ms])=>`${name} ${seconds(ms)}`).join(", ");
+ list.push(["Total time",`${seconds(t.ms)}${parts?" ("+parts+")":""}`,"skip"]);return list}
 const page=new URLSearchParams(location.search);if(page.has("compact"))document.body.classList.add("compact");if(page.has("customer"))$("who").value=page.get("customer");
 let conversation=String(Date.now());
 function welcome(){say("Hello, I'm Sanad. Ask me about returns, delivery, warranty or your orders.","bot")}
