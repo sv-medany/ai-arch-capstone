@@ -28,7 +28,7 @@ jobs:
         run: |
           curl -fs localhost:11434/api/version || (nohup ollama serve > ollama.log 2>&1 &)
           timeout 60 sh -c 'until curl -fs localhost:11434/api/version; do sleep 1; done' || (cat ollama.log; exit 1)
-      - run: for model in qwen3.5:4b qwen3-embedding:0.6b; do for try in 1 2 3 4 5; do ollama pull $model && break; sleep 10; done; done
+      - run: for model in qwen3.5:4b qwen3-embedding:0.6b gemma3:4b; do for try in 1 2 3 4 5; do ollama pull $model && break; sleep 10; done; done
       - run: python -m sanad.check_models
       - run: python -u -m sanad.quality.run | tee gate.txt
         shell: bash

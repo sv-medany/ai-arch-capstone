@@ -5,12 +5,12 @@ import pytest
 
 from sanad.quality.adapters.file_registry import FileRegistry
 from sanad.quality.adapters.mlflow_registry import MlflowRegistry
-from sanad.quality.domain.gate import MINIMUM, reasons_to_block
+from sanad.quality.domain.gate import JUDGED, MINIMUM, reasons_to_block
 from sanad.quality.domain.models import AgentVersion, ReleaseRecord, Scores
 from sanad.quality.services.release_service import ReleaseGate
 
 VERSION = AgentVersion({"chat_model": "qwen3.5:4b", "router_prompt": "aaaa"})
-GOOD = Scores({stage: 1.0 for stage in MINIMUM}, 900)
+GOOD = Scores({stage: 1.0 for stage in (*MINIMUM, *JUDGED)}, 900)
 
 
 def but(**changes):

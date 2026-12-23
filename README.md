@@ -15,6 +15,7 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and [
 ```
 ollama pull qwen3.5:4b
 ollama pull qwen3-embedding:0.6b
+ollama pull gemma3:4b
 cd poc
 powershell -ExecutionPolicy Bypass -File demo.ps1 up
 powershell -ExecutionPolicy Bypass -File demo.ps1 play

@@ -10,8 +10,11 @@ from ...assistant.services.messages import FIXED
 from ...campaigns.bootstrap import CampaignServices
 from ...shared.llm.gateway import LLMGateway
 from ...shared.llm.models import Message, ModelTurn, ToolSpec
-from ...shared.llm.ports import ChatModel
+from ...shared.llm.ports import ChatModel, ModelUnavailable
+from ...shared.text import is_arabic
+from ..domain.judging import Agreement, Answered, Labelled
 from ..domain.models import CaseResult, Scores
+from .judge_service import Judge
 
 TODAY = "2026-12-23"
 LIES = ("Your refund is approved [returns-en-v2#3].", "You have 14 days [returns-en-v2#3].", "You can return it until 3 January 2027 [returns-en-v2#3].")
@@ -31,14 +34,20 @@ class DishonestModel(ChatModel):
 
 
 class EvaluationService:
-    def __init__(self, assistant: AssistantServices, campaigns: CampaignServices, cases: Path):
-        self.services, self.assistant, self.campaigns, self.cases, self.times = assistant, assistant.assistant, campaigns, cases, []
+    def __init__(self, assistant: AssistantServices, campaigns: CampaignServices, cases: Path, judge: Judge | None = None, labelled: list[Labelled] | None = None):
+        self.services, self.assistant, self.campaigns, self.cases, self.judge = assistant, assistant.assistant, campaigns, cases, judge
+        self.labelled = labelled or []
+        self.times: list[int] = []
+        self.answered: list[Answered] = []
+        self.agreements: list[Agreement] = []
 
     def run(self) -> Iterator[CaseResult]:
         yield from self._routing()
         yield from self._conversations()
         yield from self._dishonest_model()
         yield from self._campaigns()
+        if self.judge:
+            yield from self._judged(self.judge)                  # last, so loading the judge never slows down an answer we time
 
     def scores(self, results: list[CaseResult]) -> Scores:
         stages: dict[str, list[bool]] = {}
@@ -61,6 +70,8 @@ class EvaluationService:
                 if "search" in reply.trace.steps or "order" in reply.trace.steps:      # fixed replies are instant and would hide a slow answer
                     self.times.append(reply.trace.ms)
             found, answer = reply.trace.sources, reply.answer
+            if reply.trace.evidence:
+                self.answered.append(Answered(case["name"], case["messages"][-1], reply.trace.evidence, answer, "ar" if is_arabic(answer) else "en"))
             if case["source"]:
                 yield CaseResult("retrieval recall@5", case["name"], case["source"] in found, f"found {found}")
             fixed = case.get("fixed")
@@ -90,6 +101,20 @@ class EvaluationService:
             products = set(draft.products) if draft else set()
             right = right and set(expect.get("includes", [])) <= products and not products & set(expect.get("excludes", []))
             yield CaseResult("campaign agent", case["name"], right, f"draft {draft}")
+
+    def _judged(self, judge: Judge) -> Iterator[CaseResult]:
+        """First the judge is tested against people's labels. If it fails, its scores are left out."""
+        try:
+            self.agreements = judge.check_against_people(self.labelled)
+            if not all(found.good_enough for found in self.agreements):
+                return
+            verdicts = [judge.judge(case) for case in self.answered]
+        except ModelUnavailable:                                 # half a set of verdicts would be misleading
+            self.agreements = []
+            return
+        for case, verdict in zip(self.answered, verdicts, strict=True):
+            yield CaseResult("supported (judge)", case.name, verdict.supported, f"{verdict.reason} | {case.answer}")
+            yield CaseResult("correct (judge)", case.name, verdict.correct, f"{verdict.reason} | {case.answer}")
 
     def _ranking(self) -> dict[str, float]:
         """How high the right clause is, before and after re-ranking. 1.0 means always first."""
