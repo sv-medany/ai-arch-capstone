@@ -16,6 +16,7 @@ class TraceView(BaseModel):
     policy_date: str | None
     sources: list[str]
     scores: list[float]
+    deadlines: list[str]
     model: str | None
     problems: list[str]
     ms: int

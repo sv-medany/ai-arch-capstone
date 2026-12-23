@@ -20,7 +20,7 @@ input{flex:1;min-width:0}button{background:#f0a04b;color:#1b1d21;border:0;cursor
 <aside><h2>What happened inside</h2><dl id="trace"><dd>Send a message to see the steps.</dd></dl></aside>
 <form><input id="text" dir="auto" autocomplete="off" maxlength="1000" placeholder="Ask about a return or an order" aria-label="Message" required><button>Send</button></form>
 <script>
-const $=id=>document.getElementById(id),names={question:"Question after masking",roads:"Intent Router",query:"Search question",policy_date:"Policy in force on",sources:"Clauses found",scores:"Re-ranker scores",model:"Model",problems:"Output Guard problems",ms:"Time in ms"};
+const $=id=>document.getElementById(id),names={question:"Question after masking",roads:"Intent Router",query:"Search question",policy_date:"Policy in force on",sources:"Clauses found",deadlines:"Last days, calculated in code",scores:"Re-ranker scores",model:"Model",problems:"Output Guard problems",ms:"Time in ms"};
 let conversation=String(Date.now());
 const say=(text,cls)=>{const p=document.createElement("p");p.className=cls;p.dir="auto";p.textContent=text;$("chat").append(p);p.scrollIntoView();return p};
 $("who").onchange=()=>{conversation=String(Date.now());$("chat").replaceChildren()};
