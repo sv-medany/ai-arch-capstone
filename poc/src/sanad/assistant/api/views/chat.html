@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sanad</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#1b1d21;color:#e8eaed;font:16px/1.5 system-ui,sans-serif;height:100vh;display:grid;grid-template:auto 1fr auto/minmax(0,3fr) minmax(260px,2fr)}
+header{grid-column:1/-1;padding:14px 20px;border-bottom:1px solid #3a3e46;display:flex;gap:16px;align-items:center}
+h1{font-size:20px;margin:0;flex:1}h2{font-size:15px;margin:0 0 10px}
+#chat{overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
+#chat p{margin:0;padding:10px 14px;border-radius:12px;max-width:80%;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:#33507a}.bot{align-self:flex-start;background:#2c3038}
+aside{border-left:1px solid #3a3e46;padding:20px;overflow:auto;grid-row:2/4;grid-column:2}
+dt{color:#f0a04b;font-size:13px}dd{margin:0 0 10px;overflow-wrap:anywhere}
+form{display:flex;gap:10px;padding:14px 20px;border-top:1px solid #3a3e46}
+input,select,button{font:inherit;color:inherit;background:#23262c;border:1px solid #6d7480;border-radius:8px;padding:9px 12px}
+input{flex:1;min-width:0}button{background:#f0a04b;color:#1b1d21;border:0;cursor:pointer}
+@media(max-width:700px){body{grid-template:auto 1fr auto auto/1fr}aside{grid-row:4;grid-column:1;border:0;border-top:1px solid #3a3e46;max-height:35vh}}
+</style></head><body>
+<header><h1>Sanad سند</h1><label>Signed in as <select id="who"><option value="c1">Customer 1</option><option value="c2">Customer 2</option></select></label></header>
+<main id="chat" aria-live="polite"></main>
+<aside><h2>What happened inside</h2><dl id="trace"><dd>Send a message to see the steps.</dd></dl></aside>
+<form><input id="text" dir="auto" autocomplete="off" maxlength="1000" placeholder="Ask about a return or an order" aria-label="Message" required><button>Send</button></form>
+<script>
+const $=id=>document.getElementById(id),names={question:"Question after masking",roads:"Intent Router",query:"Search question",policy_date:"Policy in force on",sources:"Clauses found",scores:"Re-ranker scores",model:"Model",problems:"Output Guard problems",ms:"Time in ms"};
+let conversation=String(Date.now());
+const say=(text,cls)=>{const p=document.createElement("p");p.className=cls;p.dir="auto";p.textContent=text;$("chat").append(p);p.scrollIntoView();return p};
+$("who").onchange=()=>{conversation=String(Date.now());$("chat").replaceChildren()};
+document.querySelector("form").onsubmit=async e=>{e.preventDefault();const message=$("text").value.trim();if(!message)return;$("text").value="";say(message,"me");const p=say("Checking our policy…","bot");
+try{const {token}=await(await fetch("/demo-token/customer/"+$("who").value)).json();const r=await fetch("/chat",{method:"POST",headers:{"content-type":"application/json","x-token":token},body:JSON.stringify({message,conversation})});const d=await r.json();
+if(!r.ok){p.textContent=typeof d.detail==="string"?d.detail:"Something went wrong";return}p.textContent=d.answer;
+$("trace").replaceChildren(...Object.entries(d.trace).flatMap(([k,v])=>{const a=document.createElement("dt"),b=document.createElement("dd");a.textContent=names[k]||k;b.dir="auto";b.textContent=Array.isArray(v)?v.join(", ")||"none":v;return[a,b]}))}catch{p.textContent="Sanad is not responding. Is the server running?"}};
+</script></body></html>
