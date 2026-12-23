@@ -66,6 +66,7 @@ class Trace:
     policy_date: str | None = None
     sources: list[str] = field(default_factory=list)
     scores: list[float] = field(default_factory=list)
+    deadlines: list[str] = field(default_factory=list)
     model: str | None = None
     problems: list[str] = field(default_factory=list)
     ms: int = 0

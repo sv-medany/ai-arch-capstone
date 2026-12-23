@@ -4,6 +4,8 @@ from ...domain.models import Order
 ORDERS = {
     "1042": ("c1", Order("1042", "headphones", "delivered", "2026-12-15")),
     "1043": ("c1", Order("1043", "charger SKU-4471", "on the way", "2026-12-21")),
+    "1044": ("c1", Order("1044", "headphones", "delivered", "2026-12-20")),       # first day of the 7-day policy
+    "1045": ("c1", Order("1045", "headphones", "delivered", "2026-12-19")),       # last day of the 14-day policy
     "2077": ("c2", Order("2077", "coffee", "delivered", "2026-12-18")),
 }
 
