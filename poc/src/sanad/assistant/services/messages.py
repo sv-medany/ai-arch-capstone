@@ -2,6 +2,7 @@
 FIXED = {
     "hello": ("Hello, I'm Sanad. I can help with returns, refunds and your orders.", "أهلا، أنا سند. أقدر أساعدك في الإرجاع والاسترداد وطلباتك."),
     "blocked": ("I can't help with that request. I can answer questions about our policies and your orders.", "لا أستطيع المساعدة في هذا الطلب. أقدر أجاوب عن سياساتنا وطلباتك."),
+    "out_of_scope": ("I can only help with your orders and our return, delivery and warranty policies.", "أقدر أساعدك فقط في طلباتك وسياسات الإرجاع والتوصيل والضمان."),
     "unknown": ("I can't find that in our policies. Would you like to talk to a support agent?", "لم أجد ذلك في سياساتنا. هل تريد التحدث مع موظف الدعم؟"),
     "which": ("Which order do you mean? Please send the order number.", "أي طلب تقصد؟ من فضلك أرسل رقم الطلب."),
     "need_order": ("The return period depends on the purchase date in our records. Please send the order number and I'll check it.", "مدة الإرجاع تعتمد على تاريخ الشراء المسجل لدينا. من فضلك أرسل رقم الطلب لأتحقق منه."),

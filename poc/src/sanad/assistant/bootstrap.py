@@ -19,6 +19,7 @@ from .adapters.vector.qdrant_index import QdrantIndex
 from .domain.models import IndexCheck
 from .services.assistant_service import AssistantService
 from .services.ingestion_service import IngestionService
+from .services.intent_router import IntentRouter
 from .services.memory_service import MemoryService
 from .services.policy_status_service import PolicyStatusService
 from .services.retrieval_service import RetrievalService
@@ -41,6 +42,7 @@ def build_services(settings: Settings) -> AssistantServices:
     checks = [IndexCheck(**check) for check in json.loads((settings.policies.parent / "index_checks.json").read_text(encoding="utf-8"))]
     return AssistantServices(
         AssistantService(
+            router=IntentRouter(gateway),
             retrieve=RetrievalService(embedder, index, reranker, settings.minimum_relevance),
             orders=DemoOrders(),
             memory=MemoryService(SqlConversationRepository(database), SqlTurnRepository(database)),

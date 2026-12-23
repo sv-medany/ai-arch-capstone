@@ -1,4 +1,4 @@
-"""Intent Router and Query Rewriter. Rules here; a small model can replace them later."""
+"""Rules for the Intent Router and the Query Rewriter."""
 import re
 
 from ...shared.dates import hide_dates, mentions_date
@@ -10,6 +10,7 @@ GREETING = re.compile(r"^\W*(hi|hello|hey|thanks|thank you|good (morning|evening
 ORDER = re.compile(r"\border\b|طلبي|الطلب|طلب", re.I)
 STATUS = re.compile(r"where|status|arriv(e|ing)\b|track|when will|وين|فين|متى|حالة", re.I)
 POLICY = re.compile(r"return|refund|exchange|policy|open|seal|broken|damage|days|رجع|رجاع|استرداد|سياسة|فتح|مكسور|تالف", re.I)
+TOPIC = re.compile(r"\b(deliver\w*|shipping|shipment|courier|parcel|warrant\w*|guarantee|packag\w*|receipt|fault\w*|water damage)\b|توصيل|شحن|شحنة|مندوب|ضمان|كفالة|فاتورة|عيب", re.I)
 POINTS_BACK = re.compile(r"\bit\b|\bthem\b|ه\W*$", re.I)
 BOUGHT = re.compile(r"\b(bought|purchased|purchase date|date of purchase|i ordered)\b|اشتريت|شريت|تاريخ الشراء", re.I)
 ORDER_NUMBER = re.compile(r"(?<![\w-])\d{4}(?!\w)")
@@ -31,15 +32,15 @@ def claims_purchase(text: str) -> bool:
 
 
 def route(text: str, pinned: PinnedFacts) -> set[str]:
-    """Returns one or two of: small_talk, order, policy."""
+    """Returns small_talk, order, policy, or order and policy. Empty means the rules can't tell."""
     if GREETING.match(text):
         return {"small_talk"}
-    roads = set()
+    roads: set[str] = set()
     if ORDER.search(text) or text.strip().isdigit() or (STATUS.search(text) and pinned.order_id):
         roads.add("order")
     if claims_purchase(text):
         roads |= {"order", "policy"}
-    if POLICY.search(text) or not roads:
+    if POLICY.search(text) or TOPIC.search(text) or find_product(text):
         roads.add("policy")
     if roads == {"policy"} and pinned.order_id and not find_product(text) and POINTS_BACK.search(text):
         roads.add("order")                 # "can I return it?" means the order we just discussed
