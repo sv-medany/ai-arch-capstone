@@ -21,7 +21,7 @@ class ModelReranker:
             "type": "array", "minItems": len(top), "maxItems": len(top), "items": {"type": "integer", "minimum": 0, "maximum": 10}}}}
         listing = "\n\n".join(f"Clause {n}: {c.text}" for n, c in enumerate(top, start=1))
         try:
-            grades = json.loads(self.gateway.complete(self.SYSTEM, f"Question: {question}\n\n{listing}", schema)[0])["grades"]
+            grades = json.loads(self.gateway.complete(self.SYSTEM, f"Question: {question}\n\n{listing}", schema).text)["grades"]
             if len(grades) != len(top):
                 raise ValueError("wrong number of grades")
             return [min(max(float(g), 0), 10) / 10 for g in grades] + [0.0] * (len(chunks) - len(top))

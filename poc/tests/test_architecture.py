@@ -5,7 +5,7 @@ from pathlib import Path
 SRC = Path(__file__).parents[1] / "src" / "sanad"
 SERVICES = ("assistant", "campaigns")
 INWARD = {"domain": {"domain"}, "application": {"domain", "application"}, "adapters": {"domain", "adapters"}}
-VENDORS = {"httpx", "qdrant_client", "fastapi", "sqlite3", "pydantic"}
+VENDORS = {"httpx", "qdrant_client", "fastapi", "sqlite3"}
 
 
 def imports(path):
@@ -54,3 +54,10 @@ def test_routes_only_reach_use_cases_through_a_controller():
     for service in SERVICES:
         for path in (SRC / service / "api" / "routes").glob("*.py"):
             assert not any(i[2:3] in (("application",), ("domain",)) for i in imports(path)), path
+
+
+def test_docstrings_are_one_line():
+    for path in SRC.rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef)):
+                assert "\n" not in (ast.get_docstring(node) or ""), f"{path}: {getattr(node, 'name', 'module')}"

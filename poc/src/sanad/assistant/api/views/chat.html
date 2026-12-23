@@ -27,5 +27,5 @@ $("who").onchange=()=>{conversation=String(Date.now());$("chat").replaceChildren
 document.querySelector("form").onsubmit=async e=>{e.preventDefault();const message=$("text").value.trim();if(!message)return;$("text").value="";say(message,"me");const p=say("Checking our policy…","bot");
 try{const {token}=await(await fetch("/demo-token/customer/"+$("who").value)).json();const r=await fetch("/chat",{method:"POST",headers:{"content-type":"application/json","x-token":token},body:JSON.stringify({message,conversation})});const d=await r.json();
 if(!r.ok){p.textContent=typeof d.detail==="string"?d.detail:"Something went wrong";return}p.textContent=d.answer;
-$("trace").replaceChildren(...Object.entries(d.trace).flatMap(([k,v])=>{const a=document.createElement("dt"),b=document.createElement("dd");a.textContent=names[k]||k;b.dir="auto";b.textContent=Array.isArray(v)?v.join(", ")||"none":v;return[a,b]}))}catch{p.textContent="Sanad is not responding. Is the server running?"}};
+$("trace").replaceChildren(...Object.entries(d.trace).filter(([,v])=>v!==null&&v.length!==0).flatMap(([k,v])=>{const a=document.createElement("dt"),b=document.createElement("dd");a.textContent=names[k]||k;b.dir="auto";b.textContent=Array.isArray(v)?v.join(", ")||"none":v;return[a,b]}))}catch{p.textContent="Sanad is not responding. Is the server running?"}};
 </script></body></html>

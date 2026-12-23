@@ -1,30 +1,18 @@
 """What both services need from a model, without naming a vendor."""
-from dataclasses import dataclass, field
 from typing import Protocol
+
+from .models import Message, ModelTurn, ToolSpec
 
 
 class ModelUnavailable(Exception):
     """A model host failed, timed out or returned something unusable."""
 
 
-@dataclass(frozen=True)
-class ToolCall:
-    name: str
-    arguments: dict
-
-
-@dataclass(frozen=True)
-class ModelTurn:
-    """Either some text for the user, or tools the model wants to run."""
-    text: str = ""
-    calls: list[ToolCall] = field(default_factory=list)
-
-
 class ChatModel(Protocol):
     name: str
 
     def complete(self, system: str, user: str, schema: dict | None = None) -> str: ...
-    def next_turn(self, messages: list[dict], tools: list[dict]) -> ModelTurn: ...
+    def next_turn(self, messages: list[Message], tools: list[ToolSpec]) -> ModelTurn: ...
 
 
 class Embedder(Protocol):

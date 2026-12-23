@@ -4,6 +4,7 @@ from sanad.assistant.adapters.persistence.conversation_repository import SqlConv
 from sanad.assistant.adapters.persistence.database import connect
 from sanad.assistant.adapters.persistence.turn_repository import SqlTurnRepository
 from sanad.assistant.application.memory import ConversationMemory
+from sanad.assistant.domain.models import Memory, PinnedFacts, Turn
 
 
 @pytest.fixture()
@@ -14,24 +15,23 @@ def memory():
 
 def fill(memory, turns=5):
     for n in range(turns):
-        memory.remember("chat", "c1", f"question {n}", "answer", {"order_id": "1042"})
+        memory.remember("chat", "c1", Turn(f"question {n}", "answer"), PinnedFacts(order_id="1042"))
 
 
 def test_old_turns_are_summarized_and_recent_ones_kept(memory):
     fill(memory)
     recalled = memory.recall("chat", "c1")
-    assert [q for q, _ in recalled.recent] == ["question 3", "question 4"]
+    assert [t.question for t in recalled.recent] == ["question 3", "question 4"]
     assert "question 0" in recalled.summary and "question 3" not in recalled.summary
-    assert recalled.pinned == {"order_id": "1042"}
+    assert recalled.pinned == PinnedFacts(order_id="1042")
 
 
 def test_customers_never_share_a_conversation(memory):
     fill(memory)
-    assert memory.recall("chat", "c2") == type(memory.recall("chat", "c2"))()
+    assert memory.recall("chat", "c2") == Memory()
 
 
 def test_deletion_removes_everything(memory):
     fill(memory)
     memory.forget("c1")
-    recalled = memory.recall("chat", "c1")
-    assert (recalled.pinned, recalled.summary, recalled.recent) == ({}, "", [])
+    assert memory.recall("chat", "c1") == Memory()

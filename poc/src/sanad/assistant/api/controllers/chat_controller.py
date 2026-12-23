@@ -1,7 +1,8 @@
 from datetime import date
 
 from ...application.assistant import Assistant
-from ..schemas import ChatRequest, ChatResponse
+from ...domain.models import ChatContext
+from ..schemas import ChatRequest, ChatResponse, TraceView
 
 
 class ChatController:
@@ -9,5 +10,5 @@ class ChatController:
         self.assistant = assistant
 
     def reply(self, request: ChatRequest, customer_id: str) -> ChatResponse:
-        reply = self.assistant.chat(request.message, customer_id=customer_id, conversation=request.conversation, today=date.today().isoformat())
-        return ChatResponse(answer=reply.answer, trace=reply.trace)
+        reply = self.assistant.chat(request.message, ChatContext(customer_id, request.conversation, date.today().isoformat()))
+        return ChatResponse(answer=reply.answer, trace=TraceView.model_validate(reply.trace))

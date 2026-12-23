@@ -1,7 +1,4 @@
-"""Abstract factory: one factory per provider, chosen by name.
-
-To add a provider, write its factory and register it. Nothing else changes.
-"""
+"""One factory per model provider, chosen by name."""
 from collections.abc import Callable
 
 from ..config import Settings
@@ -34,6 +31,7 @@ class OfflineFactory:
         return []                              # each service has its own way to work without a model
 
 
+# To add a provider, write its factory and add it here.
 FACTORIES: dict[str, Callable[[Settings], ModelFactory]] = {"ollama": OllamaFactory, "offline": OfflineFactory}
 
 
