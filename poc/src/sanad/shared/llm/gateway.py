@@ -1,10 +1,12 @@
 """LLM Gateway: the only way to reach a model. Tries hosts in order and skips a sick one."""
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from typing import TypeVar
 
 from ..security.guards import mask
-from .ports import ChatModel, ModelTurn, ModelUnavailable
+from .models import Completion, Message, ModelTurn, ToolSpec
+from .ports import ChatModel, ModelUnavailable
 
 T = TypeVar("T")
 
@@ -15,23 +17,21 @@ class LLMGateway:
         self.failures = {h.name: 0 for h in hosts}
         self.resting_until = {h.name: 0.0 for h in hosts}
 
-    def complete(self, system: str, user: str, schema: dict | None = None) -> tuple[str, str]:
-        """Returns (text, host name)."""
-        return self._first_working(lambda host: host.complete(system, mask(user), schema))
+    def complete(self, system: str, user: str, schema: dict | None = None) -> Completion:
+        return self._first_working(lambda host: Completion(host.complete(system, mask(user), schema), host.name))
 
-    def next_turn(self, messages: list[dict], tools: list[dict]) -> tuple[ModelTurn, str]:
-        """Returns (what the model wants to do next, host name)."""
-        safe = [{**m, "content": mask(m["content"])} for m in messages]
+    def next_turn(self, messages: list[Message], tools: list[ToolSpec]) -> ModelTurn:
+        safe = [replace(m, content=mask(m.content)) for m in messages]
         return self._first_working(lambda host: host.next_turn(safe, tools))
 
-    def _first_working(self, ask: Callable[[ChatModel], T]) -> tuple[T, str]:
+    def _first_working(self, ask: Callable[[ChatModel], T]) -> T:
         for host in self.hosts:
             if self.clock() < self.resting_until[host.name]:
                 continue                                       # circuit open
             try:
                 result = ask(host)
                 self.failures[host.name] = 0
-                return result, host.name
+                return result
             except ModelUnavailable:
                 self.failures[host.name] += 1
                 if self.failures[host.name] >= self.max_failures:

@@ -1,14 +1,10 @@
-# Sanad (سند): AI architecture capstone
+# Sanad (سند): proof of concept
 
-Sanad is an assistant for a fictional Saudi online store. It answers return and refund questions in Arabic and English, and shows customers their own order status. It explains policy and never decides a refund.
+Sanad helps a fictional Saudi online store. This repository holds the code. The design documents and diagrams live in **[ai-architecture-portfolio](https://github.com/sv-medany/ai-architecture-portfolio)**.
 
-## Where to find things
-| Folder | Contents | Status |
+| Service | For | What it does |
 |---|---|---|
-| `poc/` | Runnable assistant with local Qwen models | In review |
-| `docs/` | Decisions (ADRs) and design notes | Planned |
-| `diagrams/` | C1, C2 and C3 as editable draw.io files and images | Planned |
-| `capstone/` | Architecture document and walkthrough slides | Planned |
+| Customer assistant | Customers | Answers policy questions and shows order status, in Arabic and English |
+| Campaign agent | Category managers | Builds a campaign over several turns; people approve it |
 
-## Run it
-See [poc/README.md](poc/README.md).
+It runs on a laptop with local Qwen models, or without any model. See [poc/README.md](poc/README.md).

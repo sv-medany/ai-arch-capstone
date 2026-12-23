@@ -1,5 +1,5 @@
 """What the API accepts and returns."""
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ChatRequest(BaseModel):
@@ -7,6 +7,20 @@ class ChatRequest(BaseModel):
     conversation: str = Field(default="main", min_length=1, max_length=64)
 
 
+class TraceView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    question: str
+    roads: list[str]
+    query: str | None
+    policy_date: str | None
+    sources: list[str]
+    scores: list[float]
+    model: str | None
+    problems: list[str]
+    ms: int
+
+
 class ChatResponse(BaseModel):
     answer: str
-    trace: dict
+    trace: TraceView

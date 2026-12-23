@@ -7,7 +7,8 @@ from sanad.shared.config import Settings
 from sanad.shared.llm.factory import model_factory
 from sanad.shared.llm.gateway import LLMGateway
 from sanad.shared.llm.ollama import OllamaChat, OllamaClient, OllamaEmbedder
-from sanad.shared.llm.ports import ModelUnavailable, ToolCall
+from sanad.shared.llm.models import Message, Role, ToolCall
+from sanad.shared.llm.ports import ModelUnavailable
 
 
 class Host:
@@ -28,11 +29,11 @@ def ollama(reply):
 def test_failover_and_circuit_breaker():
     first, second, now = Host("first", False), Host("second", True), [0.0]
     gateway = LLMGateway([first, second], clock=lambda: now[0])
-    assert [gateway.complete("s", "call 0551234567")[1] for _ in range(5)] == ["second"] * 5
+    assert [gateway.complete("s", "call 0551234567").host for _ in range(5)] == ["second"] * 5
     assert first.calls == 3                       # after three failures it is left alone
     assert "0551234567" not in second.last        # masked again before leaving
     now[0], first.works = 61, True
-    assert gateway.complete("s", "u")[1] == "first"
+    assert gateway.complete("s", "u").host == "first"
 
 
 def test_every_host_down():
@@ -53,7 +54,7 @@ def test_ollama_chat_and_embeddings():
 
 def test_ollama_tool_calls():
     message = {"content": "", "tool_calls": [{"function": {"name": "find_products", "arguments": {"words": "coffee"}}}]}
-    turn = OllamaChat(ollama(lambda _: httpx.Response(200, json={"message": message})), "m").next_turn([{"role": "user", "content": "hi"}], [])
+    turn = OllamaChat(ollama(lambda _: httpx.Response(200, json={"message": message})), "m").next_turn([Message(Role.USER, "hi")], [])
     assert turn.calls == [ToolCall("find_products", {"words": "coffee"})]
 
 

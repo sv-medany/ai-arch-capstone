@@ -1,5 +1,3 @@
-from dataclasses import asdict
-
 from ...application.agent import CampaignAgent
 from ...application.release import ReleaseCampaign
 from ...domain.models import Session
@@ -17,8 +15,8 @@ class CampaignController:
         return self._view(self.agent.open(session_id, manager_id))
 
     def message(self, session_id: str, manager_id: str, body: ManagerMessage) -> AgentReply:
-        reply, session, used = self.agent.turn(session_id, manager_id, body.message)
-        return AgentReply(reply=reply, tools_used=used, campaign=self._view(session))
+        reply = self.agent.turn(session_id, manager_id, body.message)
+        return AgentReply(reply=reply.text, tools_used=reply.tools_used, campaign=self._view(reply.session))
 
     def approve_as_manager(self, session_id: str, manager_id: str, body: Approval) -> CampaignView:
         return self._view(self.release.approve_as_manager(session_id, manager_id, body.version))
@@ -28,4 +26,4 @@ class CampaignController:
 
     @staticmethod
     def _view(session: Session) -> CampaignView:
-        return CampaignView(id=session.id, category=session.category, brief=asdict(session.brief), draft=asdict(session.draft) if session.draft else None)
+        return CampaignView.model_validate(session)

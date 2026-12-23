@@ -1,6 +1,13 @@
 from dataclasses import asdict, dataclass, field
+from enum import StrEnum
 
-DRAFT, WAITING_FOR_LEAD, APPROVED = "draft", "waiting for marketing lead", "approved"
+from ...shared.llm.models import Message, Role
+
+
+class DraftStatus(StrEnum):
+    DRAFT = "draft"
+    WAITING_FOR_LEAD = "waiting for marketing lead"
+    APPROVED = "approved"
 
 
 @dataclass(frozen=True)
@@ -37,7 +44,7 @@ class Draft:
     audience: int
     message_ar: str
     message_en: str
-    status: str = DRAFT
+    status: DraftStatus = DraftStatus.DRAFT
 
 
 @dataclass
@@ -48,11 +55,13 @@ class Session:
     category: str
     brief: Brief = field(default_factory=Brief)
     draft: Draft | None = None
-    messages: list[dict] = field(default_factory=list)
+    messages: list[Message] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: dict) -> "Session":
-        return cls(**{**data, "brief": Brief(**data["brief"]), "draft": Draft(**data["draft"]) if data["draft"] else None})
+        draft = data["draft"] and Draft(**{**data["draft"], "status": DraftStatus(data["draft"]["status"])})
+        messages = [Message(Role(m["role"]), m["content"]) for m in data["messages"]]
+        return cls(**{**data, "brief": Brief(**data["brief"]), "draft": draft, "messages": messages})

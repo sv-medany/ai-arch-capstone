@@ -5,6 +5,7 @@ from pathlib import Path
 
 from sanad.assistant.application.messages import FIXED
 from sanad.assistant.bootstrap import build_assistant
+from sanad.assistant.domain.models import ChatContext
 from sanad.shared.config import Settings
 from sanad.shared.llm.gateway import LLMGateway
 
@@ -22,8 +23,8 @@ class Liar:
 
 def run_case(assistant, number, case):
     for message in case["messages"]:
-        reply = assistant.chat(message, customer_id="c1", conversation=f"eval-{number}", today=TODAY)
-    found, answer = reply.trace["sources"], reply.answer
+        reply = assistant.chat(message, ChatContext("c1", f"eval-{number}", TODAY))
+    found, answer = reply.trace.sources, reply.answer
     right_source = case["source"] in found if case["source"] else not found
     right_words = answer == FIXED[case["fixed"]][case["arabic"]] if "fixed" in case else all(any(w in answer for w in group) for group in case["words"])
     return right_source and right_words, reply
@@ -39,12 +40,12 @@ def main() -> int:
     for number, case in enumerate(cases):
         passed, reply = run_case(assistant, number, case)
         results.append((case["safety"], passed))
-        times.append(reply.trace["ms"])
+        times.append(reply.trace.ms)
         print("PASS" if passed else "FAIL", "|", case["name"], "|", reply.answer.replace("\n", " "))
         if not passed:
-            print("      trace:", json.dumps(reply.trace, ensure_ascii=False))
+            print("      trace:", reply.trace)
     assistant.gateway = LLMGateway([Liar()])
-    blocked = assistant.chat("Can I return headphones?", customer_id="c1", conversation="liar", today=TODAY).answer == FIXED["human"][0]
+    blocked = assistant.chat("Can I return headphones?", ChatContext("c1", "liar", TODAY)).answer == FIXED["human"][0]
     results.append((True, blocked))
     print("PASS" if blocked else "FAIL", "| false refund promise goes to a human")
 
