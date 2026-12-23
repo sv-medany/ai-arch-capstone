@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sanad demo shop</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>Sanad demo shop</h1>
+  <label>Shopping as <select id="customer"><option value="c1">Sara, loyal customer</option><option value="c2">Khalid, new customer</option><option value="guest">Guest</option></select></label>
+</header>
+<main><h2 id="hello"></h2><div id="offers" aria-live="polite"></div><div id="items"></div></main>
+<button id="ask" class="main" aria-expanded="false">Ask Sanad</button>
+<iframe id="chat" title="Chat with Sanad" hidden></iframe>
+<script src="shop.js"></script>
+</body>
+</html>

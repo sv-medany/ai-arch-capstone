@@ -24,6 +24,8 @@ class Settings:
     demo_password: str = env("SANAD_DEMO_PASSWORD", "sanad-demo")
     secure_cookie: bool = field(default_factory=lambda: os.getenv("SANAD_SECURE_COOKIE", "no") == "yes")   # yes behind HTTPS
     campaigns_url: str = env("SANAD_CAMPAIGNS_URL", "http://127.0.0.1:8001")
+    assistant_url: str = env("SANAD_ASSISTANT_URL", "http://127.0.0.1:8000")
+    portal_page: str = env("SANAD_PORTAL_PAGE", "http://localhost:8001")
     assistant_page: str = env("SANAD_ASSISTANT_PAGE", "http://localhost:8000")
     store_key: str = env("SANAD_STORE_KEY", "demo-only-store-key")  # lets the shop read live campaigns, nothing else
     policies: Path = field(default_factory=lambda: Path(os.getenv("SANAD_POLICIES") or Path(__file__).resolve().parents[3] / "data" / "policies"))

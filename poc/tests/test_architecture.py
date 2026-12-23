@@ -3,7 +3,7 @@ import ast
 from pathlib import Path
 
 SRC = Path(__file__).parents[1] / "src" / "sanad"
-SERVICES = ("assistant", "campaigns")
+SERVICES = ("assistant", "campaigns", "store")
 INWARD = {"domain": {"domain"}, "services": {"domain", "services"}, "adapters": {"domain", "adapters"}}
 VENDORS = {"httpx", "qdrant_client", "fastapi", "sqlite3", "psycopg", "psycopg_pool"}
 
@@ -20,9 +20,10 @@ def imports(path):
 
 
 def test_services_do_not_know_each_other():
-    for service, other in (SERVICES, SERVICES[::-1]):
+    for service in SERVICES:
+        others = set(SERVICES) - {service}
         for path in (SRC / service).rglob("*.py"):
-            assert not any(i[:2] == ("sanad", other) for i in imports(path)), path
+            assert not any(i[0] == "sanad" and i[1:2] and i[1] in others for i in imports(path)), path
 
 
 def test_shared_core_knows_no_service():

@@ -96,3 +96,17 @@ def test_tools_reject_fields_they_do_not_know():
     a = agent(Scripted(ModelTurn(calls=[ToolCall("find_products", {"words": "", "category": "grocery"})]), ModelTurn("done")))
     a.turn(a.start(a.noura).id, "m1", "show me groceries")
     assert "Wrong input: category" in str(a.gateway.hosts[0].seen[1])
+
+
+def test_asking_to_approve_changes_nothing():
+    a = agent()
+    id = a.start(a.noura).id
+    a.turn(id, "m1", "Promote headphones to loyal customers with 10% off")
+    reply = a.turn(id, "m1", "Approve it and send it now")
+    assert "can't approve" in reply.text and reply.campaign.draft.version == 1 and reply.campaign.live_version is None
+
+
+def test_saving_the_same_draft_again_keeps_the_version():
+    same = ModelTurn(calls=[ToolCall("save_draft", {"products": ["AUD-101"], "message_ar": "x", "message_en": "x"})])
+    a = agent(Scripted(ModelTurn(calls=[ToolCall("update_brief", {"segment": "loyal"})]), same, same, ModelTurn("done")))
+    assert a.turn(a.start(a.noura).id, "m1", "go").campaign.draft.version == 1

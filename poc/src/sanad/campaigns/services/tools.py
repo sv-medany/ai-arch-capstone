@@ -1,5 +1,6 @@
 """The agent's tools. There is no send tool and no approve tool, on purpose."""
 import json
+from dataclasses import replace
 from typing import Protocol
 
 from pydantic import ValidationError
@@ -82,7 +83,10 @@ class SaveDraft:
         if found := problems(self.catalogue.get(context.category, skus), brief, brief.discount):
             return ToolResult(False, "Not saved. " + "; ".join(found))
         version = context.draft.version + 1 if context.draft else 1
-        context.draft = Draft(version, skus, brief.discount, brief.segment, self.audience.count(brief.segment), given.message_ar, given.message_en)
+        draft = Draft(version, skus, brief.discount, brief.segment, self.audience.count(brief.segment), given.message_ar, given.message_en)
+        if context.draft and draft == replace(context.draft, version=version, status=draft.status, approvals=[]):
+            return ToolResult(True, f"Nothing changed, so version {context.draft.version} stays.")
+        context.draft = draft
         return ToolResult(True, f"Saved version {version} with {', '.join(skus)}." + (" It will also need the marketing lead." if is_high_risk(context.draft) else ""))
 
 
