@@ -1,0 +1,35 @@
+# Runs the release gate with the real Qwen models and the real cross-encoder. Slow, because there is no graphics card here.
+name: real models
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/models.yml]
+permissions:
+  contents: read
+jobs:
+  release-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    env:
+      SANAD_MODEL_TIMEOUT: "600"
+      FASTEMBED_CACHE_PATH: /tmp/models
+    defaults:
+      run:
+        working-directory: poc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e .
+      - run: curl -fsSL https://ollama.com/install.sh | sh
+      - name: Start Ollama
+        run: |
+          curl -fs localhost:11434/api/version || (nohup ollama serve > ollama.log 2>&1 &)
+          timeout 60 sh -c 'until curl -fs localhost:11434/api/version; do sleep 1; done' || (cat ollama.log; exit 1)
+      - run: for model in qwen3.5:4b qwen3-embedding:0.6b; do for try in 1 2 3 4 5; do ollama pull $model && break; sleep 10; done; done
+      - run: python -m sanad
+      - run: python -u -m sanad.quality | tee gate.txt
+        shell: bash
+      - run: (echo '```'; cat gate.txt; echo '```') >> "$GITHUB_STEP_SUMMARY"
+        if: always()

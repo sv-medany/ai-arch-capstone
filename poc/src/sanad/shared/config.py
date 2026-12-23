@@ -14,6 +14,7 @@ class Settings:
     ollama_url: str = env("SANAD_OLLAMA_URL", "http://127.0.0.1:11434")
     chat_model: str = env("SANAD_CHAT_MODEL", "qwen3.5:4b")
     embedding_model: str = env("SANAD_EMBEDDING_MODEL", "qwen3-embedding:0.6b")
+    model_timeout: float = field(default_factory=lambda: float(os.getenv("SANAD_MODEL_TIMEOUT", "60")))   # seconds
     reranker_model: str = env("SANAD_RERANKER_MODEL", "BAAI/bge-reranker-v2-m3-int8")
     minimum_confidence: float = field(default_factory=lambda: float(os.getenv("SANAD_MIN_CONFIDENCE", "0.6")))   # below this, the router asks back
     fallback_url: str = env("SANAD_FALLBACK_URL", "")             # a second host running the same model

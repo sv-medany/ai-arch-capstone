@@ -12,12 +12,12 @@ class OllamaFactory:
         self.settings = settings
 
     def embedder(self) -> Embedder:
-        return OllamaEmbedder(OllamaClient(self.settings.ollama_url), self.settings.embedding_model, self.settings.minimum_similarity)
+        return OllamaEmbedder(OllamaClient(self.settings.ollama_url, self.settings.model_timeout), self.settings.embedding_model, self.settings.minimum_similarity)
 
     def chat_hosts(self) -> list[ChatModel]:
         """The same model on every host, in the order the gateway should try them."""
         urls = [url for url in (self.settings.ollama_url, self.settings.fallback_url) if url]
-        return [OllamaChat(OllamaClient(url), self.settings.chat_model) for url in urls]
+        return [OllamaChat(OllamaClient(url, self.settings.model_timeout), self.settings.chat_model) for url in urls]
 
 
 class OfflineFactory:
