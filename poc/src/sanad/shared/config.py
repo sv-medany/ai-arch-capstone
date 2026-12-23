@@ -22,6 +22,7 @@ class Settings:
     qdrant_url: str = env("SANAD_QDRANT_URL", ":memory:")
     minimum_similarity: float = field(default_factory=lambda: float(os.getenv("SANAD_MIN_SIMILARITY", "0.35")))   # vector search; calibrate per model
     minimum_relevance: float = field(default_factory=lambda: float(os.getenv("SANAD_MIN_RELEVANCE", "0.5")))     # re-ranker, 0 to 1
+    mlflow_url: str = env("SANAD_MLFLOW_URL", "")                 # empty keeps scores in a file
     secret: str = env("SANAD_SECRET", "demo-only-secret")
     demo_password: str = env("SANAD_DEMO_PASSWORD", "sanad-demo")
     secure_cookie: bool = field(default_factory=lambda: os.getenv("SANAD_SECURE_COOKIE", "no") == "yes")   # yes behind HTTPS
