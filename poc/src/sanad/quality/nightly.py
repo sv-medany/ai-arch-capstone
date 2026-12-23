@@ -10,9 +10,6 @@ from .services.nightly_service import QualityAlarm
 
 def main() -> int:
     settings, step = Settings(), sys.argv[1]
-    if settings.mode == "offline":
-        print("Offline mode has no judge, so there is nothing to grade")
-        return 0
     try:
         grading = build_nightly_grading(settings)
         print({"check": grading.check_judge, "alarm": grading.weekly_alarm}[step]() if step != "grade" else grading.grade(float(sys.argv[2])))
@@ -21,7 +18,7 @@ def main() -> int:
         print(f"ALARM: {problem}")
         return 1
     finally:
-        if step != "alarm":
+        if step != "alarm" and settings.mode != "offline":
             wake_the_assistant(settings)
 
 

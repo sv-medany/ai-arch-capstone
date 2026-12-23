@@ -24,8 +24,6 @@ class FeedbackStage(Stage):
         self.tell.check("After the review it is a test that every later version must pass", became_a_test and (self.golden / f"{reply.turn}.json").exists(), "tests/assistant/test_feedback.py")
         self.tell.say("  Starting the nightly grading in Airflow...")
         self.tell.check("The judge agreed with people first, then read the answers", AirflowClient(self.settings.airflow, "nightly_grading").run(900, {"share": 1.0}) == "success", "tests/quality/test_nightly_grading.py")
-        if self.settings.offline:
-            self.tell.detail("offline there is no judge, so the steps only say so")
         self.tell.look("http://localhost:8000/desk (Answers to review) and http://localhost:8088 (nightly_grading)")
 
     @property

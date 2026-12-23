@@ -7,8 +7,9 @@ import pytest
 from sanad.assistant.adapters.persistence.review_repository import SqlGradeRepository, SqlReviewRepository
 from sanad.assistant.adapters.persistence.turn_repository import SqlTurnRepository
 from sanad.assistant.bootstrap import MIGRATIONS, build_services, with_policies
-from sanad.assistant.domain.models import Turn
+from sanad.assistant.domain.models import ChatContext, Turn
 from sanad.campaigns.bootstrap import build_campaigns
+from sanad.quality import nightly
 from sanad.quality.adapters.judge_cases import labelled_answers
 from sanad.quality.bootstrap import EVALS
 from sanad.quality.services.evaluation_service import EvaluationService
@@ -32,7 +33,7 @@ class SeesBadAnswers:
 def night(database_url):
     database = Database(database_url, MIGRATIONS)
     turns, reviews = SqlTurnRepository(database), SqlReviewRepository(database)
-    yield turns, reviews, NightlyGrading(JudgeService(LLMGateway([SeesBadAnswers()])), "test judge", labelled_answers(EVALS / "judge_cases.json"), SqlGradeRepository(database), reviews, random.Random(1))
+    yield turns, reviews, NightlyGrading(JudgeService(LLMGateway([SeesBadAnswers()]), "test judge"), labelled_answers(EVALS / "judge_cases.json"), SqlGradeRepository(database), reviews, random.Random(1))
     database.close()
 
 
@@ -73,3 +74,14 @@ def test_the_release_gate_asks_the_questions_from_real_chats(tmp_path, must_say,
     evaluation = EvaluationService(with_policies(build_services(settings), settings), build_campaigns(settings), EVALS, golden=tmp_path)
     found = [r.passed for r in evaluation.run() if r.name == "from a real chat, 7" and r.stage == "answers"]
     assert found == [passes]
+
+
+def test_the_whole_night_runs_offline(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("SANAD_MODE", "offline")
+    monkeypatch.setenv("SANAD_ASSISTANT_DATABASE", str(tmp_path / "chats.db"))
+    settings = Settings()
+    with_policies(build_services(settings), settings).assistant.chat("Can I return headphones?", ChatContext("c1", "night", "2026-12-23"))
+    for step in (["check"], ["grade", "1.0"], ["alarm"]):
+        monkeypatch.setattr("sys.argv", ["nightly", *step])
+        assert nightly.main() == 0
+    assert "read 1 of 1 answers, 0 sent to a person" in capsys.readouterr().out

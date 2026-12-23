@@ -6,7 +6,7 @@ from ...assistant.domain.models import FoundBy
 from ...assistant.domain.repositories import GradeRepository, ReviewRepository
 from ...shared.text import is_arabic
 from ..domain.judging import Answered, Labelled
-from .judge_service import JudgeService
+from .judge_service import Judge
 
 WEEKLY_MINIMUM = 0.95
 
@@ -16,15 +16,15 @@ class QualityAlarm(Exception):
 
 
 class NightlyGrading:
-    def __init__(self, judge: JudgeService, judge_name: str, labelled: list[Labelled], grades: GradeRepository, reviews: ReviewRepository, luck: random.Random | None = None):
-        self.judge, self.judge_name, self.labelled, self.grades, self.reviews, self.luck = judge, judge_name, labelled, grades, reviews, luck or random.Random()
+    def __init__(self, judge: Judge, labelled: list[Labelled], grades: GradeRepository, reviews: ReviewRepository, luck: random.Random | None = None):
+        self.judge, self.labelled, self.grades, self.reviews, self.luck = judge, labelled, grades, reviews, luck or random.Random()
 
     def check_judge(self) -> str:
         found = self.judge.check_against_people(self.labelled)
         summary = ", ".join(f"{a.language} {a.question} {a.kappa:.2f}" for a in found)
         if not all(a.good_enough for a in found):
             raise QualityAlarm(f"the judge doesn't agree with people enough, so nothing is graded tonight: {summary}")
-        return f"agreement with people: {summary}"
+        return f"{self.judge.name}, agreement with people: {summary}"
 
     def grade(self, share: float) -> str:
         """Picks at random, so nobody can tell which answers will be read."""
@@ -33,7 +33,7 @@ class NightlyGrading:
         low = 0
         for turn in chosen:
             verdict = self.judge.judge(Answered(str(turn.id), turn.question, turn.evidence, turn.answer, "ar" if is_arabic(turn.answer) else "en"))
-            self.grades.add(turn.id, verdict.supported, verdict.correct, verdict.reason, self.judge_name)
+            self.grades.add(turn.id, verdict.supported, verdict.correct, verdict.reason, self.judge.name)
             if not (verdict.supported and verdict.correct):
                 low += 1
                 self.reviews.open(turn.id, FoundBy.JUDGE, verdict.reason)
