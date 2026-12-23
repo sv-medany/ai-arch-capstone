@@ -5,9 +5,9 @@ Sanad is an assistant for a fictional Saudi online store. It answers return and 
 ## Where to find things
 | Folder | Contents | Status |
 |---|---|---|
-| `poc/` | Runnable assistant with local Qwen models | In review |
+| `poc/` | Two runnable services with local Qwen models: customer assistant and campaign agent | In review |
 | `docs/` | Decisions (ADRs) and design notes | Planned |
-| `diagrams/` | C1, C2 and C3 as editable draw.io files and images | Planned |
+| `diagrams/` | C1, C2, C3 and sequence diagrams as editable draw.io files and images | In review |
 | `capstone/` | Architecture document and walkthrough slides | Planned |
 
 ## Run it
