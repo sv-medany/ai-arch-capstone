@@ -12,6 +12,8 @@ class TraceView(BaseModel):
 
     question: str
     roads: list[str]
+    confidence: float | None
+    decided_by: str | None
     query: str | None
     policy_date: str | None
     sources: list[str]

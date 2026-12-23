@@ -13,15 +13,19 @@ class RetrievalService:
 
     def run(self, question: str, language: str, date: str, name: str | None = None) -> list[Chunk]:
         """Searches the live index, or the named one while it is being tested."""
-        allowed = self.index.in_force(language, date, name)
-        if not allowed:
+        shortlist, allowed = self.shortlist(question, language, date, name)
+        if not shortlist:
             return []
-        by_meaning = self.index.nearest(self.embedder.embed_question(question), language, date, self.embedder.name, self.wide, name, self.embedder.minimum_similarity)
-        order = rrf([[c.id for c in by_meaning], bm25(question, allowed)[: self.wide]])[: self.wide]
-        by_id = {c.id: c for c in allowed}
-        if not order:
-            return []
-        shortlist = [by_id[name] for name in order]
         scores = self.reranker.score(question, shortlist, allowed)
         ranked = sorted((replace(c, score=round(s, 2)) for c, s in zip(shortlist, scores, strict=True)), key=lambda c: c.score, reverse=True)
         return [c for c in ranked if c.score >= self.minimum][: self.keep]
+
+    def shortlist(self, question: str, language: str, date: str, name: str | None = None) -> tuple[list[Chunk], list[Chunk]]:
+        """Both searches merged with RRF, before re-ranking. Also returns every clause in force."""
+        allowed = self.index.in_force(language, date, name)
+        if not allowed:
+            return [], []
+        by_meaning = self.index.nearest(self.embedder.embed_question(question), language, date, self.embedder.name, self.wide, name, self.embedder.minimum_similarity)
+        order = rrf([[c.id for c in by_meaning], bm25(question, allowed)[: self.wide]])[: self.wide]
+        by_id = {c.id: c for c in allowed}
+        return [by_id[found] for found in order], allowed

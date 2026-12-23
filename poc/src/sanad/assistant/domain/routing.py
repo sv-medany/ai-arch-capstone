@@ -31,9 +31,13 @@ def claims_purchase(text: str) -> bool:
     return bool(BOUGHT.search(text)) or (mentions_date(text) and bool(POLICY.search(text)))
 
 
+def is_greeting(text: str) -> bool:
+    return bool(GREETING.match(text))
+
+
 def route(text: str, pinned: PinnedFacts) -> set[str]:
     """Returns small_talk, order, policy, or order and policy. Empty means the rules can't tell."""
-    if GREETING.match(text):
+    if is_greeting(text):
         return {"small_talk"}
     roads: set[str] = set()
     if ORDER.search(text) or text.strip().isdigit() or (STATUS.search(text) and pinned.order_id):

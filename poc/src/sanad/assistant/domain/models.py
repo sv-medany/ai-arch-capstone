@@ -67,6 +67,8 @@ class Trace:
     """One record per step, for the demo page, the evals and monitoring."""
     question: str
     roads: list[str] = field(default_factory=lambda: ["blocked"])
+    confidence: float | None = None
+    decided_by: str | None = None
     query: str | None = None
     policy_date: str | None = None
     sources: list[str] = field(default_factory=list)
