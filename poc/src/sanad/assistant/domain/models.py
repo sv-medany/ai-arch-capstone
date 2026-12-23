@@ -79,6 +79,7 @@ class Trace:
     scores: list[float] = field(default_factory=list)
     deadlines: list[str] = field(default_factory=list)
     model: str | None = None
+    evidence: str = ""                # everything the answer may rely on. For the judge, never sent to a browser
     problems: list[str] = field(default_factory=list)
     steps: dict[str, int] = field(default_factory=dict)          # milliseconds per step
     ms: int = 0

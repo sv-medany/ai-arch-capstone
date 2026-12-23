@@ -87,6 +87,7 @@ class AssistantService:
         limits = deadlines(chunks, order.bought, context.today) if order else []
         trace.deadlines = [f"{d.clause}: {d.last_day}" for d in limits]
         known = "\n".join([facts, *(f"[{d.clause}] {last_day(d, arabic)}" for d in limits)])
+        trace.evidence = "\n".join([known, *(f"[{c.id}] {c.text}" for c in chunks)]).strip()
         note = "" if order else " " + TODAYS_POLICY[arabic]
         prompt = build_prompt(text, known, chunks, memory)
         for attempt in range(2):                               # one retry, then the policy text itself
