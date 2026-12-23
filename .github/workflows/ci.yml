@@ -28,3 +28,28 @@ jobs:
       - run: python -m sanad.quality
         env:
           SANAD_MODE: offline
+
+  # Builds the images and starts every service, the same way as on a laptop
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: poc
+    steps:
+      - uses: actions/checkout@v4
+      - run: sed 's/^SANAD_MODE=.*/SANAD_MODE=offline/' .env.example > .env
+      - run: docker compose up -d --build --wait --wait-timeout 600
+      - run: docker compose run --rm history
+      - name: Every service answers
+        run: |
+          curl -fs localhost:8080/api/system | tee /dev/stderr | jq -e 'all(.is_up)'
+          curl -fs localhost:8000/policies | jq .
+      - name: A service can't open another service's database
+        run: |
+          ! docker compose exec -T postgres psql "postgresql://campaigns:change-me@localhost/assistant" -c 'SELECT 1'
+          docker compose exec -T postgres psql "postgresql://campaigns:change-me@localhost/campaigns" -c 'SELECT 1'
+      - run: docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}'
+        if: always()
+      - run: docker compose ps -a; docker compose logs --no-color --tail 60
+        if: failure()
