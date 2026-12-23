@@ -1,5 +1,7 @@
 """Makes up four months of shop history, the same every time. Run: python -m sanad.personalization.simulate"""
 import random
+import sys
+import time
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 
@@ -49,7 +51,13 @@ def main() -> None:
         return
     events = list(history(datetime.now(UTC)))
     services.stream.publish(events)
-    print(f"Sent {len(events)} shop events to the stream")
+    print(f"Sent {len(events)} shop events to the stream", flush=True)
+    end = time.monotonic() + 120
+    while (stored := sum(c.events for c in services.job.store.facts(datetime.now(UTC)))) < len(events):
+        if time.monotonic() > end:
+            sys.exit(f"Only {stored} were stored. Is the event worker running?")
+        time.sleep(1)
+    print("Every event is stored")
 
 
 if __name__ == "__main__":

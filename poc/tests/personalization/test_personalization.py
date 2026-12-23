@@ -93,3 +93,8 @@ def test_events_wait_while_the_customer_store_is_down(shop):
             shop.collect.run_once()
     shop.collect.store.add = save
     assert drain(shop, 1) == 1 and shop.job.store.facts(datetime.now(UTC))[0].customer_id == "x"
+
+
+def test_a_night_without_events_publishes_nothing(shop):
+    with pytest.raises(RuntimeError):
+        shop.job.score_customers()

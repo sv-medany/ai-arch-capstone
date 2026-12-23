@@ -39,7 +39,7 @@ services:
   # Customer assistant: answers questions, and a separate worker that loads policies
   assistant:
     <<: *sanad
-    build: .
+    build: {context: ., target: app}
     command: uvicorn --factory sanad.assistant.api.app:create_app --host 0.0.0.0 --port 8000
     environment: *assistant
     ports: ["127.0.0.1:8000:8000"]
@@ -104,6 +104,35 @@ services:
     networks: [analytics]
     depends_on: {personalization: {condition: service_healthy}, event-worker: {condition: service_started}}
 
+  # Plays the story in demo/ from outside, through the same APIs as the pages
+  demo:
+    <<: *sanad
+    command: python -m demo
+    profiles: [tools]
+    restart: "no"
+    environment:
+      <<: *models
+      DEMO_ASSISTANT: http://assistant:8000
+      DEMO_CAMPAIGNS: http://campaigns:8001
+      DEMO_STORE: http://store:8080
+      DEMO_AIRFLOW: http://airflow:8080
+      SANAD_DEMO_PASSWORD: ${SANAD_DEMO_PASSWORD:-sanad-demo}
+      SANAD_MLFLOW_URL: http://mlflow:5000
+    volumes: [policies:/app/data, models:/models]
+    networks: [web]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  tests:
+    <<: *sanad
+    build: {context: ., target: tests}
+    image: sanad-tests
+    command: pytest -q -p no:cacheprovider
+    profiles: [tools]
+    restart: "no"
+    environment: {SANAD_TEST_POSTGRES: "postgresql://postgres:${POSTGRES_PASSWORD:?}@postgres"}
+    networks: [customer, analytics, web]
+    depends_on: {postgres: {condition: service_healthy}}
+
   # Demo shop: only talks to the other services over HTTP
   store:
     <<: *sanad
@@ -131,7 +160,6 @@ services:
       <<: *personalization
       PYTHONPATH: /app/src
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
-      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"       # demo only, and the port is open to this computer only
       AIRFLOW__API__WORKERS: "1"
     volumes: ["./airflow/dags:/opt/airflow/dags:ro"]
@@ -145,7 +173,7 @@ services:
     image: ghcr.io/mlflow/mlflow:v3.19.0
     restart: unless-stopped
     command: mlflow server --host 0.0.0.0 --port 5000 --workers 1 --backend-store-uri sqlite:////mlflow/mlflow.db --artifacts-destination /mlflow/artifacts
-    environment: {MLFLOW_DISABLE_TELEMETRY: "true", MLFLOW_SERVER_ALLOWED_HOSTS: "mlflow:5000,localhost:5000,127.0.0.1:5000"}
+    environment: {MLFLOW_DISABLE_TELEMETRY: "true", MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false", MLFLOW_SERVER_ALLOWED_HOSTS: "mlflow:5000,localhost:5000,127.0.0.1:5000"}
     volumes: [mlflow:/mlflow]
     ports: ["127.0.0.1:5000:5000"]
     networks: [web]
