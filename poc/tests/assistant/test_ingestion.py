@@ -28,3 +28,8 @@ def test_every_date_has_exactly_one_policy():
     new = parse_policy(HEADER.replace("version: 1", "version: 2").replace("2026-01-01", "2026-12-20") + "1. General\nNew")
     chunks = close_older_versions(old + new)
     assert [[c.id for c in chunks if c.in_force(day)] for day in ("2026-12-19", "2026-12-20")] == [["x-v1#1"], ["x-v2#1"]]
+
+
+def test_a_correction_on_the_same_day_replaces_the_first_version():
+    first, correction = (parse_policy(HEADER.replace("version: 1", f"version: {n}") + f"1. General\nText {n}\n2. Only in {n}\nMore") for n in (9, 10))
+    assert {c.version for c in close_older_versions(first + correction)} == {10}

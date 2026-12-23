@@ -45,12 +45,17 @@ def parse_policy(raw: str) -> list[Chunk]:
 
 
 def close_older_versions(chunks: list[Chunk]) -> list[Chunk]:
-    """A policy ends the day before its next version starts, so every date has exactly one policy."""
+    """A policy ends the day before its next version starts. If two start on the same day, the higher version wins."""
+    newest: dict[tuple[str, str], int] = {}
     starts: dict[str, set[str]] = {}
     for chunk in chunks:
+        day = (chunk.document, chunk.effective_from)
+        newest[day] = max(newest.get(day, 0), chunk.version)
         starts.setdefault(chunk.document, set()).add(chunk.effective_from)
     closed = []
     for chunk in chunks:
+        if chunk.version < newest[chunk.document, chunk.effective_from]:
+            continue
         later = [start for start in starts[chunk.document] if start > chunk.effective_from]
         end = (date.fromisoformat(min(later)) - timedelta(days=1)).isoformat() if later else chunk.effective_to
         closed.append(replace(chunk, effective_to=min(end, chunk.effective_to)))
