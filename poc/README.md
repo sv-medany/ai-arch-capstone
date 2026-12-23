@@ -1,77 +1,124 @@
 # Sanad proof of concept
 
-Two services that deploy separately, on a small shared core.
+Everything runs on one laptop with Docker Compose. `demo.ps1` is the only script you need.
 
-| Package | Who uses it | What it does | Can it change anything? |
-|---|---|---|---|
-| `sanad/assistant/` | Customers | Answers policy questions with RAG, shows order status | No |
-| `sanad/campaigns/` | Category managers, marketing leads | Multi-turn agent that drafts campaigns | Saves drafts only; people approve |
-| `sanad/shared/` | Both services | Model access, masking, signed tokens, settings | - |
+| Command | What it does |
+|---|---|
+| `.\demo.ps1 up` | Builds the images, checks the models and starts everything |
+| `.\demo.ps1 play` | Plays the [demo](demo/README.md), one Enter per stage. `play dates router` plays only those |
+| `.\demo.ps1 check` | Plays the demo without stopping, then runs all automated tests |
+| `.\demo.ps1 publish my-policy.md` | Publishes a policy while customers are chatting |
+| `.\demo.ps1 withdraw my-policy.md` | Takes it away again |
+| `.\demo.ps1 status`, `logs`, `down` | Look, read, stop |
+| `.\demo.ps1 reset` | Stops and deletes all data |
 
-The services never import each other. They have separate databases, roles and tools.
+If Windows refuses to run it, start it with `powershell -ExecutionPolicy Bypass -File demo.ps1 up`.
 
-## Layers inside each service
+On Mac or Linux without PowerShell: copy `.env.example` to `.env`, then run `docker compose up -d --build --wait`, `docker compose run --rm history` and `docker compose run --rm demo`.
+
+## Pages
+| Page | Address | Sign in |
+|---|---|---|
+| Shop | http://localhost:8080 | Choose a customer at the top |
+| Customer groups | http://localhost:8080/customers.html | |
+| Every service, up or down | http://localhost:8080/system.html | |
+| Staff portal | http://localhost:8001 | `noura` (electronics), `faisal` (grocery) or `layla` (marketing lead). Password: `sanad-demo` |
+| Customer assistant | http://localhost:8000 | |
+| Airflow | http://localhost:8088 | |
+| MLflow | http://localhost:5000 | |
+
+## What runs
+| Service | Job | From the design |
+|---|---|---|
+| `assistant` | Guards, Intent Router, search, answers | Customer assistant |
+| `ingestion-worker` | Watches the policy documents, builds and tests a new index | Offline path |
+| `campaigns` | Campaign agent and staff portal | Campaign Service |
+| `personalization` | Recommendations for the shop | Recommendation Service |
+| `event-worker` | Reads shop events and stores them | Customer data platform |
+| `store` | Demo shop | The store's own website |
+| `postgres` | Chats, staff, campaigns. One database and one user per service | PostgreSQL |
+| `qdrant` | Policy clauses, customer and product vectors | Vector Index |
+| `kafka` | Shop events | Event Stream |
+| `clickhouse` | Customer history for analytics | Customer Store |
+| `redis` | Segments and lists for the shop | Feature Store |
+| `airflow` | The nightly job | Orchestrator |
+| `mlflow` | Every tested agent version and its scores | Registry |
+
+Without the models it needs about 4 GB of memory. Ollama runs on Windows itself, so it can use the graphics card. If it is not installed, `compose.gpu.yaml` runs it in Docker.
+
+## One question, step by step
+1. **Input Guard** stops attacks and hides personal data.
+2. **Intent Router** picks a road: policy, order, small talk or out of scope. Rules catch what is certain and Qwen decides the rest. Below 0.6 confidence Sanad asks back. Nothing is searched before this step.
+3. **Order Tool** reads the customer's own orders. Only its purchase date picks the policy version. Dates that the customer types are hidden from the model.
+4. **Search** combines vectors and exact words, among the clauses that were in force on that date.
+5. **Cross-encoder** (`bge-reranker-v2-m3`) scores each clause from 0 to 1. Below 0.5 it is dropped, and with nothing left Sanad says it doesn't know.
+6. **Qwen** writes the answer from those clauses only.
+7. **Output Guard** checks the source, the dates and the number of days. An unsafe answer is replaced.
+
+## A new customer
+| What we know | What the shop shows |
+|---|---|
+| Fewer than 3 actions | What sells best |
+| 3 actions or more | What the customer's segment likes |
+| 10 actions, an order, and one nightly run | What the two-tower model chooses |
+
+The segments are new, regular, loyal and at risk. The nightly job sets them, builds the lists and trains the model. A model goes live only if it beats the best-seller list and the last model on days it has never seen.
+
+## Agent versions and the release gate
+A version is the models, the prompts, the tools, the minimum scores and the policies together. Change one and it gets a new number.
+
+```
+docker compose run --rm demo python -m sanad.quality
+docker compose run --rm demo python -m sanad.quality --history
+```
+
+A version is released only if every safety case passes, each stage reaches its minimum and nothing got worse since the last released version. The report names what changed and why it was blocked. The cases are in [evals/](evals/).
+
+## Code
+| Package | Deployed alone? | Can it change anything? |
+|---|---|---|
+| `sanad/assistant/` | Yes | No |
+| `sanad/campaigns/` | Yes | Saves drafts only; people approve |
+| `sanad/personalization/` | Yes | Segments, lists and models |
+| `sanad/store/` | Yes | No |
+| `sanad/quality/` | Runs in the pipeline | The registry |
+| `sanad/shared/` | Used by all | - |
+
+The services never import each other. They talk over HTTP.
+
 | Layer | Job | May import |
 |---|---|---|
-| `domain/` | Business rules and ports | `domain`, `shared` |
+| `domain/` | Business rules, abstract repositories and ports | `domain`, `shared` |
 | `services/` | Service layer: one class per use case | `domain`, `shared` |
-| `adapters/` | Databases, vector index, tools, ranking | `domain`, `shared` |
-| `api/` | `routes/` (URLs), `controllers/`, `schemas.py`, `views/` | Any layer; routes only reach use cases through a controller |
+| `adapters/` | SQL, Kafka, Qdrant, ranking, tools | `domain`, `shared` |
+| `api/` | `routes/`, `controllers/`, `schemas.py`, `views/` | Any layer; routes only call controllers |
 
 `tests/test_architecture.py` fails the build when one of these rules is broken.
 
-## Patterns
 | Pattern | Where | Why |
 |---|---|---|
 | Ports and adapters | `domain/ports.py`, `shared/llm/ports.py` | Swap a vendor without touching business rules |
-| Abstract factory | `shared/llm/factory.py` | Chat and embedding models are created as a matching set |
-| Gateway with circuit breaker | `shared/llm/gateway.py` | One way to reach a model; a sick host is left alone for a minute |
-| Repository | Abstract classes in `domain/repositories.py`, SQL in `adapters/persistence/` | Services never see SQL |
-| Toolbox | `campaigns/services/tools.py` | A new agent tool is one new class; inputs are checked before it runs |
-| Data classes | `domain/models.py`, `shared/llm/models.py`, `campaigns/services/tool_models.py` | Every layer passes named fields, not loose dictionaries |
+| Repository | Abstract in `domain/repositories.py`, SQL in `adapters/persistence/` | Services never see SQL |
+| Factory | `shared/llm/factory.py`, `adapters/ranking/factory.py` | Matching models from one setting |
+| Gateway with circuit breaker | `shared/llm/gateway.py` | A sick host is left alone for a minute |
 | Composition root | `bootstrap.py` in each service | The only file that connects everything |
 
-## Run with local Qwen models
-Needs Python 3.11 or newer and [Ollama](https://ollama.com/download).
+## Develop without Docker
+Needs Python 3.11 or newer. Data stays in memory.
 
 ```
-ollama pull qwen3.5:4b
-ollama pull qwen3-embedding:0.6b
-cd poc
 python -m venv .venv
-```
-
-Activate it with `.venv\Scripts\activate` on Windows, or `source .venv/bin/activate` on Mac and Linux. Then:
-
-```
-pip install -r requirements.txt
-pip install -e .
-python -m sanad
+.venv\Scripts\activate
+pip install -e . -r requirements-dev.txt
+pytest
+python -m sanad.quality
 uvicorn --factory sanad.assistant.api.app:create_app
 ```
 
-Open http://127.0.0.1:8000 for the customer chat. In a second terminal, start the campaign agent and open http://127.0.0.1:8001/docs:
-
-```
-uvicorn --factory sanad.campaigns.api.app:create_app --port 8001
-```
-
-On a 12 GB card you can set `SANAD_CHAT_MODEL=qwen3.5:9b`.
-
-## Run without models
-Set `SANAD_MODE=offline`. In PowerShell: `$env:SANAD_MODE="offline"`. Simple stand-ins replace the models: answers quote the policy text, and the campaign agent understands a few fixed phrases.
-
-## Test
-```
-pip install -r requirements-dev.txt
-pytest
-python evals/run_evals.py
-```
-
-`run_evals.py` is the release gate. All safety cases and 90% of all cases must pass.
+Set `SANAD_MODE=offline` to work without models. All settings are in `src/sanad/shared/config.py`.
 
 ## Limits
-- The Intent Router uses keyword rules, so unusual wording can take the wrong road.
-- The chat model also re-ranks. Production would use a faster cross-encoder.
-- Sending campaigns, personalization and refund requests are designed but not built.
-- All data is made up. SQLite stands in for PostgreSQL, and Qdrant runs inside the process.
+- All data is made up, including the shop history. The model scores say nothing about a real shop.
+- Refund requests are designed but not built. Sanad explains the policy and offers a support agent.
+- The demo shop has no real customer sign-in, and Airflow and MLflow have no password. Every port is open to this computer only.
+- One copy of each service. The [capacity plan](https://github.com/sv-medany/ai-architecture-portfolio/blob/main/docs/capacity-plan.md) covers scaling.
