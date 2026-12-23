@@ -22,6 +22,8 @@ class NightlyJob:
     def score_customers(self) -> dict[str, int]:
         """Step 1: work out every customer's segment."""
         profiles = [self._profile(facts) for facts in self.store.facts(self.clock())]
+        if not profiles:
+            raise RuntimeError("There are no shop events, so yesterday's results stay in use")
         self.store.save_profiles(profiles)
         return dict(Counter(p.segment.value for p in profiles))
 

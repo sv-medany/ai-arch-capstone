@@ -22,5 +22,6 @@ services:
   ingestion-worker: {environment: *ollama}
   campaigns: {environment: *ollama}
   store: {environment: *ollama}
+  demo: {environment: *ollama}
 
 volumes: {ollama: {}}

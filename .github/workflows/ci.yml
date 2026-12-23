@@ -38,17 +38,31 @@ jobs:
         working-directory: poc
     steps:
       - uses: actions/checkout@v4
-      - run: sed 's/^SANAD_MODE=.*/SANAD_MODE=offline/' .env.example > .env
-      - run: docker compose up -d --build --wait --wait-timeout 600
-      - run: docker compose run --rm history
-      - name: Every service answers
+      - run: ./demo.ps1 up -Offline
+        shell: pwsh
+      - name: Play the demo and run every automated test
+        run: ./demo.ps1 check
+        shell: pwsh
+      - name: The same tests on the real Kafka, ClickHouse, Redis, Qdrant and MLflow
+        run: >
+          docker compose run --rm
+          -e SANAD_TEST_KAFKA=kafka:9092 -e SANAD_TEST_CLICKHOUSE=http://sanad:$(sed -n 's/^CLICKHOUSE_PASSWORD=//p' .env)@clickhouse:8123
+          -e SANAD_TEST_REDIS=redis://:$(sed -n 's/^REDIS_PASSWORD=//p' .env)@redis:6379/9 -e SANAD_TEST_QDRANT=http://qdrant:6333
+          -e SANAD_TEST_MLFLOW=http://mlflow:5000 tests
+      - name: Publish a policy by hand and take it away again
         run: |
-          curl -fs localhost:8080/api/system | tee /dev/stderr | jq -e 'all(.is_up)'
-          curl -fs localhost:8000/policies | jq .
+          (Get-Content demo/documents/returns-en-v3.md -Raw).Replace("{today}", (env TZ=Asia/Riyadh date +%F)) | Set-Content returns-en-v3.md
+          ./demo.ps1 publish returns-en-v3.md
+          curl -fs localhost:8000/policies | jq -e '.live | has("returns-en-v3")'
+          if ($LASTEXITCODE) { exit 1 }
+          ./demo.ps1 withdraw returns-en-v3.md
+          curl -fs localhost:8000/policies | jq -e '.live | has("returns-en-v2")'
+        shell: pwsh
       - name: A service can't open another service's database
         run: |
-          ! docker compose exec -T postgres psql "postgresql://campaigns:change-me@localhost/assistant" -c 'SELECT 1'
-          docker compose exec -T postgres psql "postgresql://campaigns:change-me@localhost/campaigns" -c 'SELECT 1'
+          password=$(sed -n 's/^CAMPAIGNS_DB_PASSWORD=//p' .env)
+          ! docker compose exec -T postgres psql "postgresql://campaigns:$password@localhost/assistant" -c 'SELECT 1'
+          docker compose exec -T postgres psql "postgresql://campaigns:$password@localhost/campaigns" -c 'SELECT 1'
       - run: docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}'
         if: always()
       - run: docker compose ps -a; docker compose logs --no-color --tail 60
