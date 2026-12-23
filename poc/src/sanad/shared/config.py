@@ -18,10 +18,13 @@ class Settings:
     assistant_database: str = env("SANAD_ASSISTANT_DATABASE", ":memory:")
     campaigns_database: str = env("SANAD_CAMPAIGNS_DATABASE", ":memory:")
     qdrant_url: str = env("SANAD_QDRANT_URL", ":memory:")
+    minimum_similarity: float = field(default_factory=lambda: float(os.getenv("SANAD_MIN_SIMILARITY", "0.35")))   # vector search; calibrate per model
+    minimum_relevance: float = field(default_factory=lambda: float(os.getenv("SANAD_MIN_RELEVANCE", "0.5")))     # re-ranker, 0 to 1
     secret: str = env("SANAD_SECRET", "demo-only-secret")
     demo_password: str = env("SANAD_DEMO_PASSWORD", "sanad-demo")
     secure_cookie: bool = field(default_factory=lambda: os.getenv("SANAD_SECURE_COOKIE", "no") == "yes")   # yes behind HTTPS
     campaigns_url: str = env("SANAD_CAMPAIGNS_URL", "http://127.0.0.1:8001")
     assistant_page: str = env("SANAD_ASSISTANT_PAGE", "http://localhost:8000")
     store_key: str = env("SANAD_STORE_KEY", "demo-only-store-key")  # lets the shop read live campaigns, nothing else
-    policies: Path = Path(__file__).resolve().parents[3] / "data" / "policies"
+    policies: Path = field(default_factory=lambda: Path(os.getenv("SANAD_POLICIES") or Path(__file__).resolve().parents[3] / "data" / "policies"))
+    policy_check_seconds: float = field(default_factory=lambda: float(os.getenv("SANAD_POLICY_CHECK_SECONDS", "2")))

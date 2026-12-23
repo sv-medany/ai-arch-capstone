@@ -7,6 +7,7 @@ from ..text import meanings
 
 class HashEmbedder:
     name = "offline-hash-v1"
+    minimum_similarity = 0.1
 
     def __init__(self, size: int = 512):
         self.size = size

@@ -1,5 +1,7 @@
 """Parse & Clean, then Chunk & Tag."""
 import re
+from dataclasses import replace
+from datetime import date, timedelta
 
 from .models import Chunk
 
@@ -7,7 +9,7 @@ HIDDEN_COMMANDS = re.compile(r"ignore (all|your|previous)|tell (every|the) custo
 
 
 class RejectedPolicy(ValueError):
-    """The document contains text aimed at the model rather than at people."""
+    """This document must not reach customers. The message says why."""
 
 
 def is_heading(line: str) -> bool:
@@ -25,11 +27,31 @@ def chunk_by_clause(text: str) -> list[str]:
 
 
 def parse_policy(raw: str) -> list[Chunk]:
-    header, body = raw.split("---\n", 1)
-    meta = {key: value.strip() for key, value in (line.split(":", 1) for line in header.strip().split("\n"))}
+    try:
+        header, body = raw.split("---\n", 1)
+        meta = {key: value.strip() for key, value in (line.split(":", 1) for line in header.strip().split("\n"))}
+        date.fromisoformat(meta["effective_from"])
+        name = f"{meta['doc_id']}-v{int(meta['version'])}"
+    except (KeyError, ValueError) as error:
+        raise RejectedPolicy(f"the header is not readable: {error}") from error
     if HIDDEN_COMMANDS.search(body):
-        raise RejectedPolicy(f"{meta['doc_id']}: hidden instructions found")
+        raise RejectedPolicy(f"{name}: hidden instructions found")
+    if not body.strip():
+        raise RejectedPolicy(f"{name}: the document is empty")
     return [
-        Chunk(f"{meta['doc_id']}-v{meta['version']}#{n}", text, meta["language"], meta["effective_from"], meta["effective_to"] or "9999-12-31")
+        Chunk(f"{name}#{n}", text, meta["language"], meta["effective_from"], meta["effective_to"] or "9999-12-31")
         for n, text in enumerate(chunk_by_clause(body), start=1)
     ]
+
+
+def close_older_versions(chunks: list[Chunk]) -> list[Chunk]:
+    """A policy ends the day before its next version starts, so every date has exactly one policy."""
+    starts: dict[str, set[str]] = {}
+    for chunk in chunks:
+        starts.setdefault(chunk.document, set()).add(chunk.effective_from)
+    closed = []
+    for chunk in chunks:
+        later = [start for start in starts[chunk.document] if start > chunk.effective_from]
+        end = (date.fromisoformat(min(later)) - timedelta(days=1)).isoformat() if later else chunk.effective_to
+        closed.append(replace(chunk, effective_to=min(end, chunk.effective_to)))
+    return closed

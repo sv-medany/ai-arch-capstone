@@ -1,7 +1,7 @@
 """What must be stored. How it is stored belongs in adapters/persistence."""
 from abc import ABC, abstractmethod
 
-from .models import ConversationState, Turn
+from .models import ConversationState, IngestionRun, Turn
 
 
 class TurnRepository(ABC):
@@ -27,3 +27,11 @@ class ConversationRepository(ABC):
 
     @abstractmethod
     def delete_customer(self, customer_id: str) -> None: ...
+
+
+class IngestionRunRepository(ABC):
+    @abstractmethod
+    def add(self, run: IngestionRun) -> None: ...
+
+    @abstractmethod
+    def latest(self, limit: int = 1) -> list[IngestionRun]: ...

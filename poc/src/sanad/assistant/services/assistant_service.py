@@ -9,7 +9,7 @@ from ...shared.text import is_arabic
 from ..domain.deadlines import Deadline, deadlines
 from ..domain.models import ChatContext, Chunk, Memory, Order, Reply, Trace, Turn
 from ..domain.output_guard import output_guard
-from ..domain.ports import OrderReader
+from ..domain.ports import IndexUnavailable, OrderReader
 from ..domain.routing import claims_purchase, find_order_number, find_product, rewrite, route
 from .memory_service import MemoryService
 from .messages import ARABIC, FIXED, LAST_DAY, SYSTEM, TODAYS_POLICY
@@ -26,7 +26,10 @@ class AssistantService:
         checked = input_guard(message)
         memory = self.memory.recall(context.conversation, context.customer_id)
         trace = Trace(question=checked.text)
-        answer = self._answer(checked.text, arabic, memory, context, trace) if checked.safe else FIXED["blocked"][arabic]
+        try:
+            answer = self._answer(checked.text, arabic, memory, context, trace) if checked.safe else FIXED["blocked"][arabic]
+        except IndexUnavailable:                               # orders and small talk still work without the index
+            trace.problems, answer = ["the policy index is not answering"], FIXED["human"][arabic]
         self.memory.remember(context.conversation, context.customer_id, Turn(checked.text, answer), memory.pinned)
         trace.ms = round((time.perf_counter() - started) * 1000)
         return Reply(answer, trace)
