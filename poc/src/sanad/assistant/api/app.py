@@ -2,7 +2,6 @@
 from fastapi import FastAPI
 
 from ...shared.config import Settings
-from ...shared.security.tokens import CUSTOMER
 from ...shared.web.access import demo_sign_in
 from ...shared.web.rate_limit import RateLimiter
 from ..bootstrap import build_assistant
@@ -15,6 +14,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Sanad customer assistant")
     app.state.settings, app.state.rate_limiter = settings, RateLimiter()
     app.state.chat = ChatController(build_assistant(settings))
-    for router in (pages.router, demo_sign_in(settings, CUSTOMER), chat.router):
+    for router in (pages.router, demo_sign_in(settings), chat.router):
         app.include_router(router)
     return app

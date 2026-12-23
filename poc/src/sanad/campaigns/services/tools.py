@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from ...shared.llm.models import ToolCall, ToolSpec
 from ..domain.models import Draft
-from ..domain.ports import AudienceCounter, Catalogue
+from ..domain.repositories import AudienceRepository, CatalogueRepository
 from ..domain.rules import choose_products, is_high_risk, problems
 from .tool_models import CountAudienceInput, FindProductsInput, SaveDraftInput, ToolContext, ToolInput, ToolResult, UpdateBriefInput
 
@@ -24,7 +24,7 @@ class UpdateBrief:
     description = "Record what the manager decided. Send only the fields that changed."
     accepts = UpdateBriefInput
 
-    def __init__(self, catalogue: Catalogue, audience: AudienceCounter):
+    def __init__(self, catalogue: CatalogueRepository, audience: AudienceRepository):
         self.catalogue, self.audience = catalogue, audience
 
     def run(self, context: ToolContext, given: UpdateBriefInput) -> ToolResult:
@@ -44,7 +44,7 @@ class FindProducts:
     description = "Search the manager's own category."
     accepts = FindProductsInput
 
-    def __init__(self, catalogue: Catalogue):
+    def __init__(self, catalogue: CatalogueRepository):
         self.catalogue = catalogue
 
     def run(self, context: ToolContext, given: FindProductsInput) -> ToolResult:
@@ -57,7 +57,7 @@ class CountAudience:
     description = "How many customers in a segment have agreed to marketing messages."
     accepts = CountAudienceInput
 
-    def __init__(self, audience: AudienceCounter):
+    def __init__(self, audience: AudienceRepository):
         self.audience = audience
 
     def run(self, context: ToolContext, given: CountAudienceInput) -> ToolResult:
@@ -71,7 +71,7 @@ class SaveDraft:
     description = "Save a new draft version. The manager's included and left-out products are always applied."
     accepts = SaveDraftInput
 
-    def __init__(self, catalogue: Catalogue, audience: AudienceCounter):
+    def __init__(self, catalogue: CatalogueRepository, audience: AudienceRepository):
         self.catalogue, self.audience = catalogue, audience
 
     def run(self, context: ToolContext, given: SaveDraftInput) -> ToolResult:
@@ -86,7 +86,7 @@ class SaveDraft:
         return ToolResult(True, f"Saved version {version} with {', '.join(skus)}." + (" It will also need the marketing lead." if is_high_risk(context.draft) else ""))
 
 
-def unknown_segment(audience: AudienceCounter) -> ToolResult:
+def unknown_segment(audience: AudienceRepository) -> ToolResult:
     return ToolResult(False, f"Unknown segment. Choose one of: {', '.join(audience.segments())}")
 
 
@@ -110,5 +110,5 @@ class Toolbox:
         return tool.run(context, given)
 
 
-def build_toolbox(catalogue: Catalogue, audience: AudienceCounter) -> Toolbox:
+def build_toolbox(catalogue: CatalogueRepository, audience: AudienceRepository) -> Toolbox:
     return Toolbox([UpdateBrief(catalogue, audience), FindProducts(catalogue), CountAudience(audience), SaveDraft(catalogue, audience)])

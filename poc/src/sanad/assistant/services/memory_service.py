@@ -1,9 +1,9 @@
 """Hybrid compaction: store every turn, send little."""
 from ..domain.models import ConversationState, Memory, PinnedFacts, Turn
-from ..domain.ports import ConversationRepository, TurnRepository
+from ..domain.repositories import ConversationRepository, TurnRepository
 
 
-class ConversationMemory:
+class MemoryService:
     def __init__(self, conversations: ConversationRepository, turns: TurnRepository, recent: int = 4, summary_limit: int = 1200):
         self.conversations, self.turns, self.recent, self.summary_limit = conversations, turns, recent, summary_limit
 

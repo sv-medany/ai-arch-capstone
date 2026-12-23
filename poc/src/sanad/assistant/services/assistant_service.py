@@ -11,13 +11,13 @@ from ..domain.models import ChatContext, Chunk, Memory, Order, Reply, Trace, Tur
 from ..domain.output_guard import output_guard
 from ..domain.ports import OrderReader
 from ..domain.routing import claims_purchase, find_order_number, find_product, rewrite, route
-from .memory import ConversationMemory
+from .memory_service import MemoryService
 from .messages import ARABIC, FIXED, LAST_DAY, SYSTEM, TODAYS_POLICY
-from .retrieval import Retrieve
+from .retrieval_service import RetrievalService
 
 
-class Assistant:
-    def __init__(self, retrieve: Retrieve, orders: OrderReader, memory: ConversationMemory, gateway: LLMGateway):
+class AssistantService:
+    def __init__(self, retrieve: RetrievalService, orders: OrderReader, memory: MemoryService, gateway: LLMGateway):
         self.retrieve, self.orders, self.memory, self.gateway = retrieve, orders, memory, gateway
 
     def chat(self, message: str, context: ChatContext) -> Reply:

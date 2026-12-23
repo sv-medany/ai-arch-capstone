@@ -7,7 +7,7 @@ from ..domain.ports import Reranker, VectorIndex
 from ..domain.ranking import bm25, rrf
 
 
-class Retrieve:
+class RetrievalService:
     def __init__(self, embedder: Embedder, index: VectorIndex, reranker: Reranker, wide: int = 20, keep: int = 5):
         self.embedder, self.index, self.reranker, self.wide, self.keep = embedder, index, reranker, wide, keep
 

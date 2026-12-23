@@ -1,6 +1,6 @@
 import pytest
 
-from sanad.campaigns.domain.models import Brief, Draft, DraftStatus, Product
+from sanad.campaigns.domain.models import Brief, Draft, Product, VersionStatus
 from sanad.campaigns.domain.rules import NotAllowed, approve_as_lead, approve_as_manager, choose_products, problems
 
 HEADPHONES = Product("AUD-101", "Headphones", "electronics", 240, 299, 180)
@@ -20,16 +20,30 @@ def test_low_margin_and_low_stock_are_caught():
     assert "stock" in problems([Product("X", "X", "electronics", 1, 100, 10)], Brief(), 0)[0]
 
 
+def approved(**changes):
+    d = draft(**changes)
+    approve_as_manager(d, 1, "m1")
+    return d
+
+
 def test_big_campaigns_need_two_people():
-    assert approve_as_manager(draft(), 1) == DraftStatus.APPROVED
-    assert approve_as_manager(draft(discount=30), 1) == approve_as_manager(draft(audience=20_000), 1) == DraftStatus.WAITING_FOR_LEAD
+    assert approved().status == VersionStatus.LIVE
+    for big in (approved(discount=30), approved(audience=20_000)):
+        assert big.status == VersionStatus.WAITING_FOR_LEAD
+        approve_as_lead(big, 1, "l1")
+        assert big.status == VersionStatus.LIVE and [a.staff_id for a in big.approvals] == ["m1", "l1"]
 
 
 def test_only_the_reviewed_version_can_be_approved():
-    with pytest.raises(NotAllowed):
-        approve_as_manager(draft(), 2)
+    with pytest.raises(NotAllowed, match="changed"):
+        approve_as_manager(draft(), 2, "m1")
+
+
+def test_nothing_is_approved_twice():
+    with pytest.raises(NotAllowed, match="already live"):
+        approve_as_manager(approved(), 1, "m1")
 
 
 def test_the_lead_cannot_go_first():
-    with pytest.raises(NotAllowed):
-        approve_as_lead(draft(), 1)
+    with pytest.raises(NotAllowed, match="manager has to approve first"):
+        approve_as_lead(draft(), 1, "l1")
