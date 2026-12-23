@@ -11,7 +11,7 @@ from ..domain.models import ChatContext, Chunk, Memory, Order, Reply, Trace, Tur
 from ..domain.output_guard import output_guard
 from ..domain.ports import IndexUnavailable, OrderReader
 from ..domain.routing import claims_purchase, find_order_number, find_product, rewrite
-from .intent_router import OUT_OF_SCOPE, IntentRouter
+from .intent_router import OUT_OF_SCOPE, UNCLEAR, IntentRouter
 from .memory_service import MemoryService
 from .messages import ARABIC, FIXED, LAST_DAY, SYSTEM, TODAYS_POLICY
 from .retrieval_service import RetrievalService
@@ -40,10 +40,13 @@ class AssistantService:
         text = finish_earlier_question(text, memory)
         pinned.product = find_product(text) or pinned.product          # a new value replaces the old one
         pinned.order_id = find_order_number(text) or pinned.order_id
-        roads = self.router.choose(text, pinned)
-        trace.roads = sorted(roads)
+        intent = self.router.choose(text, memory)
+        roads = intent.roads
+        trace.roads, trace.confidence, trace.decided_by = sorted(roads), intent.confidence, intent.decided_by
         if "small_talk" in roads:
             return FIXED["hello"][arabic]
+        if UNCLEAR in roads:
+            return FIXED["unclear"][arabic]
         if OUT_OF_SCOPE in roads:
             return FIXED["out_of_scope"][arabic]
 

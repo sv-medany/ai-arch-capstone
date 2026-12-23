@@ -1,4 +1,5 @@
 """What the application needs, without saying who provides it."""
+from abc import ABC, abstractmethod
 from typing import Protocol
 
 from .models import Chunk, Order
@@ -25,9 +26,11 @@ class PolicyStore(Protocol):
     def documents(self) -> dict[str, str]: ...
 
 
-class Reranker(Protocol):
+class Reranker(ABC):
     """Scores from 0 to 1, so one minimum works for every re-ranker."""
+    name: str
 
+    @abstractmethod
     def score(self, question: str, chunks: list[Chunk], corpus: list[Chunk]) -> list[float]: ...
 
 

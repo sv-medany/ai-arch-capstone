@@ -7,8 +7,8 @@ from sanad.assistant.adapters.ranking.coverage import CoverageReranker
 from sanad.assistant.adapters.vector.qdrant_index import QdrantIndex
 from sanad.assistant.services.messages import FIXED
 from sanad.assistant.bootstrap import build_services, with_policies
-from sanad.assistant.domain.models import ChatContext, Chunk, PinnedFacts
-from sanad.assistant.services.intent_router import IntentRouter
+from sanad.assistant.domain.models import ChatContext, Chunk, Memory, PinnedFacts, Turn
+from sanad.assistant.services.intent_router import ModelRouter, RuleRouter
 from sanad.assistant.services.retrieval_service import RetrievalService
 from sanad.shared.config import Settings
 from sanad.shared.llm.gateway import LLMGateway
@@ -21,24 +21,48 @@ class Model:
     name = "model"
 
     def __init__(self, reply):
-        self.reply, self.calls = reply, 0
+        self.reply, self.seen = reply, ""
 
     def complete(self, system, user, schema=None):
-        self.calls += 1
+        self.seen = user
         return self.reply
 
 
+def answer(*roads, confidence=9):
+    return json.dumps({"roads": roads, "confidence": confidence})
+
+
+def router(reply):
+    return ModelRouter(LLMGateway([Model(reply)]), RuleRouter(), 0.6)
+
+
 @pytest.mark.parametrize("question,roads", [
-    ("Can I return headphones?", {"policy"}), ("How long does delivery take?", {"policy"}), ("كم مدة الضمان؟", {"policy"}),
-    ("Where is order 1042?", {"order"}), ("Can I return order 1042?", {"order", "policy"}), ("hello", {"small_talk"})])
-def test_clear_questions_never_need_the_model(question, roads):
-    model = Model("unused")
-    assert IntentRouter(LLMGateway([model])).choose(question, PinnedFacts()) == roads and model.calls == 0
+    ("Can I return headphones?", {"policy"}), ("How long does delivery take?", {"policy"}), ("كم مدة الضمان؟", {"policy"}), ("Where is order 1042?", {"order"}),
+    ("Can I return order 1042?", {"order", "policy"}), ("hello", {"small_talk"}), ("Who won the match?", {"out_of_scope"})])
+def test_rules_place_clear_questions(question, roads):
+    assert RuleRouter().choose(question, Memory()).roads == roads
 
 
-@pytest.mark.parametrize("reply,road", [('{"road": "policy"}', "policy"), ('{"road": "out_of_scope"}', "out_of_scope"), ('{"road": "refund_now"}', "out_of_scope"), ("nonsense", "out_of_scope")])
-def test_the_model_decides_only_unclear_questions(reply, road):
-    assert IntentRouter(LLMGateway([Model(reply)])).choose("Do you wrap presents?", PinnedFacts()) == {road}
+def test_the_model_reads_the_conversation_but_not_the_customers_dates():
+    model = Model(answer("order", "policy"))
+    memory = Memory(PinnedFacts("1044", "headphones"), "", [Turn("Where is order 1044?", "Delivered.")])
+    intent = ModelRouter(LLMGateway([model]), RuleRouter(), 0.6).choose("it doesn't fit me, what now? I got it on 10 December", memory)
+    assert intent.roads == {"order", "policy"} and intent.decided_by == "model"
+    assert "Where is order 1044?" in model.seen and "headphones" in model.seen and "10 December" not in model.seen
+
+
+def test_an_unsure_model_makes_sanad_ask_back():
+    assert router(answer("order", confidence=4)).choose("the thing from before", Memory()).roads == {"unclear"}
+
+
+@pytest.mark.parametrize("reply", ["nonsense", '{"roads": ["refund_now"], "confidence": 10}', answer("small_talk", "order"), '{"roads": 5}'])
+def test_a_strange_reply_falls_back_to_rules(reply):
+    intent = router(reply).choose("Can I return headphones?", Memory())
+    assert intent.roads == {"policy"} and intent.decided_by == "rules"
+
+
+def test_a_claimed_purchase_always_needs_the_order():
+    assert router(answer("policy")).choose("I bought it on 10 December, can I return it?", Memory()).roads == {"order", "policy"}
 
 
 def test_an_outside_question_never_reaches_the_search():

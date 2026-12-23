@@ -13,13 +13,13 @@ from .adapters.persistence.ingestion_run_repository import SqlIngestionRunReposi
 from .adapters.persistence.turn_repository import SqlTurnRepository
 from .adapters.policy_folder import PolicyFolder
 from .adapters.ranking.coverage import CoverageReranker
-from .adapters.ranking.model import ModelReranker
+from .adapters.ranking.factory import reranker
 from .adapters.tools.demo_orders import DemoOrders
 from .adapters.vector.qdrant_index import QdrantIndex
 from .domain.models import IndexCheck
 from .services.assistant_service import AssistantService
 from .services.ingestion_service import IngestionService
-from .services.intent_router import IntentRouter
+from .services.intent_router import ModelRouter, RuleRouter
 from .services.memory_service import MemoryService
 from .services.policy_status_service import PolicyStatusService
 from .services.retrieval_service import RetrievalService
@@ -38,16 +38,17 @@ def build_services(settings: Settings) -> AssistantServices:
     models, index = model_factory(settings), QdrantIndex(settings.qdrant_url)
     database = Database(settings.assistant_database, MIGRATIONS)
     embedder, gateway, runs = models.embedder(), LLMGateway(models.chat_hosts()), SqlIngestionRunRepository(database)
-    reranker = ModelReranker(gateway, backup=CoverageReranker()) if gateway.hosts else CoverageReranker()
+    rules = RuleRouter()
+    router = ModelRouter(gateway, rules, settings.minimum_confidence) if gateway.hosts else rules
     checks = [IndexCheck(**check) for check in json.loads((settings.policies.parent / "index_checks.json").read_text(encoding="utf-8"))]
     return AssistantServices(
         AssistantService(
-            router=IntentRouter(gateway),
-            retrieve=RetrievalService(embedder, index, reranker, settings.minimum_relevance),
+            router=router,
+            retrieve=RetrievalService(embedder, index, reranker(settings), settings.minimum_relevance),
             orders=DemoOrders(),
             memory=MemoryService(SqlConversationRepository(database), SqlTurnRepository(database)),
             gateway=gateway),
-        # The gate uses the simple re-ranker, so testing an index never competes with customers for the chat model.
+        # The gate uses the simple re-ranker, so testing an index doesn't slow down customers.
         IngestionService(PolicyFolder(settings.policies), embedder, index, RetrievalService(embedder, index, CoverageReranker(), settings.minimum_relevance), runs, checks),
         PolicyStatusService(index, runs))
 

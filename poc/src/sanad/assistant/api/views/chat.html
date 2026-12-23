@@ -21,7 +21,7 @@ input{flex:1;min-width:0}button{background:var(--brand);border-color:var(--brand
 <aside><h2>What happened inside</h2><dl id="trace"><dd>Send a message to see the steps.</dd></dl></aside>
 <form><input id="text" dir="auto" autocomplete="off" maxlength="1000" placeholder="Ask about a return or an order" aria-label="Message" required><button>Send</button></form>
 <script>
-const $=id=>document.getElementById(id),names={question:"Question after masking",roads:"Intent Router",query:"Search question",policy_date:"Policy in force on",sources:"Clauses found",deadlines:"Last days, calculated in code",scores:"Re-ranker scores",model:"Model",problems:"Output Guard problems",ms:"Time in ms"};
+const $=id=>document.getElementById(id),names={question:"Question after masking",roads:"Intent Router",confidence:"Router confidence",decided_by:"Decided by",query:"Search question",policy_date:"Policy in force on",sources:"Clauses found",deadlines:"Last days, calculated in code",scores:"Cross-encoder scores",model:"Model",problems:"Output Guard problems",ms:"Time in ms"};
 const page=new URLSearchParams(location.search);if(page.has("compact"))document.body.classList.add("compact");if(page.has("customer"))$("who").value=page.get("customer");
 let conversation=String(Date.now());
 function welcome(){say("Hello, I'm Sanad. Ask me about returns, delivery, warranty or your orders.","bot")}

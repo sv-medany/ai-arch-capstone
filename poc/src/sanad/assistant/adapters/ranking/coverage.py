@@ -1,6 +1,7 @@
 """Re-ranking without a model."""
 from ....shared.text import meanings
 from ...domain.models import Chunk
+from ...domain.ports import Reranker
 from ...domain.ranking import idf
 
 
@@ -9,8 +10,9 @@ UNKNOWN, CITY = 0.3, 0.1
 FULL = 0.9                       # covering this much of the question is a full match
 
 
-class CoverageReranker:
+class CoverageReranker(Reranker):
     """How much of the question does this clause cover? Rare words count more."""
+    name = "word coverage"
 
     def score(self, question: str, chunks: list[Chunk], corpus: list[Chunk]) -> list[float]:
         vocabulary = [set(meanings(c.text)) for c in corpus]
