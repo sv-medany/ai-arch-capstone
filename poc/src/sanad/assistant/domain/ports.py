@@ -1,6 +1,5 @@
 """What the application needs, without saying who provides it."""
 from abc import ABC, abstractmethod
-from typing import Protocol
 
 from .models import Chunk, Order
 
@@ -9,20 +8,32 @@ class IndexUnavailable(Exception):
     """The vector index did not answer."""
 
 
-class VectorIndex(Protocol):
+class VectorIndex(ABC):
     """Reads use the live index unless a name is given."""
 
+    @abstractmethod
     def build(self, chunks: list[Chunk], vectors: list[list[float]], model: str) -> str: ...
+
+    @abstractmethod
     def go_live(self, name: str) -> None: ...
+
+    @abstractmethod
     def discard(self, name: str) -> None: ...
+
+    @abstractmethod
     def known_vectors(self, model: str) -> dict[str, list[float]]: ...
+
+    @abstractmethod
     def nearest(self, vector: list[float], language: str, date: str, model: str, limit: int, name: str | None = None, minimum: float = 0.0) -> list[Chunk]: ...
+
+    @abstractmethod
     def in_force(self, language: str, date: str, name: str | None = None) -> list[Chunk]: ...
 
 
-class PolicyStore(Protocol):
+class PolicyStore(ABC):
     """The folder where the Policy Team puts its documents."""
 
+    @abstractmethod
     def documents(self) -> dict[str, str]: ...
 
 
@@ -34,7 +45,8 @@ class Reranker(ABC):
     def score(self, question: str, chunks: list[Chunk], corpus: list[Chunk]) -> list[float]: ...
 
 
-class OrderReader(Protocol):
+class OrderReader(ABC):
     """Read-only by design: there is no method that changes an order."""
 
+    @abstractmethod
     def get_order(self, order_id: str, customer_id: str) -> Order | None: ...

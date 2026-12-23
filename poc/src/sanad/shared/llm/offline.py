@@ -3,9 +3,10 @@ import math
 import zlib
 
 from ..text import meanings
+from .ports import Embedder
 
 
-class HashEmbedder:
+class HashEmbedder(Embedder):
     name = "offline-hash-v1"
     minimum_similarity = 0.1
 

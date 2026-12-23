@@ -7,7 +7,7 @@ from qdrant_client import QdrantClient, models
 from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 
 from ...domain.models import Chunk
-from ...domain.ports import IndexUnavailable
+from ...domain.ports import IndexUnavailable, VectorIndex
 
 LIVE = "policies"                    # an alias, so a new index goes live in one step
 PAGE = 256
@@ -26,7 +26,7 @@ def errors_translated() -> Iterator[None]:
         raise IndexUnavailable(str(error)) from error
 
 
-class QdrantIndex:
+class QdrantIndex(VectorIndex):
     def __init__(self, url: str = ":memory:"):
         self.is_server = url != ":memory:"
         self.db = QdrantClient(url, timeout=10) if self.is_server else QdrantClient(url)

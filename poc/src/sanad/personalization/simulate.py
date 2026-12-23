@@ -37,12 +37,6 @@ def history(now: datetime, customers: int = 400) -> Iterator[Event]:
                 yield Event(f"{customer}-{visit}-order", customer, Kind.PURCHASE, sku, category, price, at + timedelta(minutes=5))
 
 
-def _pick(chance: random.Random, favourite: str) -> tuple[str, str, float]:
-    """Seven times in ten people choose from their favourite category."""
-    pool = [(sku, category, price) for sku, _, category, stock, price, _, _ in PRODUCTS if stock > 20 and (category == favourite or chance.random() < 0.15)]
-    return chance.choice(pool)
-
-
 def main() -> None:
     from .bootstrap import build_personalization
     services = build_personalization(Settings())
@@ -58,6 +52,12 @@ def main() -> None:
             sys.exit(f"Only {stored} were stored. Is the event worker running?")
         time.sleep(1)
     print("Every event is stored")
+
+
+def _pick(chance: random.Random, favourite: str) -> tuple[str, str, float]:
+    """Seven times in ten people choose from their favourite category."""
+    pool = [(sku, category, price) for sku, _, category, stock, price, _, _ in PRODUCTS if stock > 20 and (category == favourite or chance.random() < 0.15)]
+    return chance.choice(pool)
 
 
 if __name__ == "__main__":

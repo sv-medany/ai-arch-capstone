@@ -68,8 +68,8 @@ The segments are new, regular, loyal and at risk. The nightly job sets them, bui
 A version is the models, the prompts, the tools, the minimum scores and the policies together. Change one and it gets a new number.
 
 ```
-docker compose run --rm demo python -m sanad.quality
-docker compose run --rm demo python -m sanad.quality --history
+docker compose run --rm demo python -m sanad.quality.run
+docker compose run --rm demo python -m sanad.quality.run --history
 ```
 
 A version is released only if every safety case passes, each stage reaches its minimum and nothing got worse since the last released version. The report names what changed and why it was blocked. The cases are in [evals/](evals/).
@@ -93,11 +93,11 @@ The services never import each other. They talk over HTTP.
 | `adapters/` | SQL, Kafka, Qdrant, ranking, tools | `domain`, `shared` |
 | `api/` | `routes/`, `controllers/`, `schemas.py`, `views/` | Any layer; routes only call controllers |
 
-`tests/test_architecture.py` fails the build when one of these rules is broken.
+`tests/test_architecture.py` fails the build when one of these rules is broken, or when a class uses the private part of another.
 
 | Pattern | Where | Why |
 |---|---|---|
-| Ports and adapters | `domain/ports.py`, `shared/llm/ports.py` | Swap a vendor without touching business rules |
+| Ports and adapters | Abstract classes in `domain/ports.py` and `shared/llm/ports.py` | A new model or vendor is one new class, such as `HashEmbedder(Embedder)` |
 | Repository | Abstract in `domain/repositories.py`, SQL in `adapters/persistence/` | Services never see SQL |
 | Factory | `shared/llm/factory.py`, `adapters/ranking/factory.py` | Matching models from one setting |
 | Gateway with circuit breaker | `shared/llm/gateway.py` | A sick host is left alone for a minute |
@@ -111,7 +111,7 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -e . -r requirements-dev.txt
 pytest
-python -m sanad.quality
+python -m sanad.quality.run
 uvicorn --factory sanad.assistant.api.app:create_app
 ```
 

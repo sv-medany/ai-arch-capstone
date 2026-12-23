@@ -1,4 +1,4 @@
-"""Release gate. Run: python -m sanad.quality   Add --history to see earlier versions."""
+"""Release gate. Run: python -m sanad.quality.run   Add --history to see earlier versions."""
 import sys
 from dataclasses import replace
 from pathlib import Path

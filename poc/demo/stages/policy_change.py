@@ -31,6 +31,10 @@ class Shoppers:
         self.stopped.set()
         self.pool.shutdown()
 
+    def time(self) -> float:
+        times, self.times = self.times, []
+        return median(times) if times else 0.0
+
     def _keep_asking(self, chat: AssistantClient) -> None:
         while not self.stopped.is_set():
             try:
@@ -38,10 +42,6 @@ class Shoppers:
             except Exception as error:
                 self.errors.append(error)
             self.stopped.wait(3)                                        # slower than the rate limit
-
-    def time(self) -> float:
-        times, self.times = self.times, []
-        return median(times) if times else 0.0
 
 
 class PolicyChangeStage(Stage):

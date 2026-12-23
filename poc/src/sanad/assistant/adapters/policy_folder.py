@@ -1,7 +1,9 @@
 from pathlib import Path
 
+from ..domain.ports import PolicyStore
 
-class PolicyFolder:
+
+class PolicyFolder(PolicyStore):
     """The Policy Document Store. A folder here; object storage in production."""
 
     def __init__(self, folder: Path):

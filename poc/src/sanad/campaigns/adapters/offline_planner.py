@@ -3,11 +3,12 @@ import json
 import re
 
 from ...shared.llm.models import Message, ModelTurn, Role, ToolCall, ToolSpec
+from ...shared.llm.ports import ChatModel
 
 SKU = r"[A-Z]{3}-\d{3,4}"
 
 
-class OfflinePlanner:
+class OfflinePlanner(ChatModel):
     name = "offline planner"
 
     def complete(self, system: str, user: str, schema: dict | None = None) -> str:

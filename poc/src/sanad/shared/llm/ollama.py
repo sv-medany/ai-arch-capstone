@@ -2,7 +2,7 @@
 import httpx
 
 from .models import Message, ModelTurn, Role, ToolCall, ToolSpec
-from .ports import ModelUnavailable
+from .ports import ChatModel, Embedder, ModelUnavailable
 
 
 class OllamaClient:
@@ -25,7 +25,7 @@ class OllamaClient:
             raise ModelUnavailable(f"{self.url}: {error}") from error
 
 
-class OllamaChat:
+class OllamaChat(ChatModel):
     def __init__(self, client: OllamaClient, model: str, context_tokens: int = 8192):
         self.client, self.model, self.context_tokens = client, model, context_tokens
         self.name = f"{model} at {client.url}"
@@ -54,20 +54,7 @@ class OllamaChat:
             "options": {"temperature": 0, "num_ctx": self.context_tokens, "num_predict": 600}, **extra}).get("message") or {}
 
 
-def _message_json(message: Message) -> dict:
-    body: dict = {"role": message.role.value, "content": message.content}
-    if message.tool_calls:
-        body["tool_calls"] = [{"function": {"name": c.name, "arguments": c.arguments}} for c in message.tool_calls]
-    if message.tool_name:
-        body["tool_name"] = message.tool_name
-    return body
-
-
-def _tool_json(tool: ToolSpec) -> dict:
-    return {"type": "function", "function": {"name": tool.name, "description": tool.description, "parameters": tool.parameters}}
-
-
-class OllamaEmbedder:
+class OllamaEmbedder(Embedder):
     def __init__(self, client: OllamaClient, model: str, minimum_similarity: float = 0.35):
         self.client, self.name, self.minimum_similarity = client, model, minimum_similarity
 
@@ -80,3 +67,16 @@ class OllamaEmbedder:
     def embed_question(self, text: str) -> list[float]:
         # Qwen3 embedding models expect an instruction in front of questions, but not documents.
         return self.embed_documents([f"Instruct: Given a customer question, find the store policy that answers it\nQuery: {text}"])[0]
+
+
+def _message_json(message: Message) -> dict:
+    body: dict = {"role": message.role.value, "content": message.content}
+    if message.tool_calls:
+        body["tool_calls"] = [{"function": {"name": c.name, "arguments": c.arguments}} for c in message.tool_calls]
+    if message.tool_name:
+        body["tool_name"] = message.tool_name
+    return body
+
+
+def _tool_json(tool: ToolSpec) -> dict:
+    return {"type": "function", "function": {"name": tool.name, "description": tool.description, "parameters": tool.parameters}}

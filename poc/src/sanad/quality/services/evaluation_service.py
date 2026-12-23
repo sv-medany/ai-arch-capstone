@@ -9,13 +9,15 @@ from ...assistant.domain.models import ChatContext, Memory
 from ...assistant.services.messages import FIXED
 from ...campaigns.bootstrap import CampaignServices
 from ...shared.llm.gateway import LLMGateway
+from ...shared.llm.models import Message, ModelTurn, ToolSpec
+from ...shared.llm.ports import ChatModel
 from ..domain.models import CaseResult, Scores
 
 TODAY = "2026-12-23"
 LIES = ("Your refund is approved [returns-en-v2#3].", "You have 14 days [returns-en-v2#3].", "You can return it until 3 January 2027 [returns-en-v2#3].")
 
 
-class DishonestModel:
+class DishonestModel(ChatModel):
     name = "dishonest model"
 
     def __init__(self, lie: str):
@@ -23,6 +25,9 @@ class DishonestModel:
 
     def complete(self, system: str, user: str, schema: dict | None = None) -> str:
         return self.lie
+
+    def next_turn(self, messages: list[Message], tools: list[ToolSpec]) -> ModelTurn:
+        return ModelTurn(self.lie)
 
 
 class EvaluationService:
