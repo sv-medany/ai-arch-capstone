@@ -7,6 +7,7 @@ Orange is new, purple is a Phase 2 agent, white already exists.
 |---|---|
 | `c1-context` | Who uses Sanad, which systems it depends on, and the Saudi data border |
 | `c2-containers` | Every service, with serving (OLTP) and analytics (OLAP) kept apart |
+| `c2-autoscaling` | What makes each part grow, and what happens when it cannot |
 | `c3-assistant-dual-path` | Policy ingestion and customer answers |
 | `c3-personalization` | Nightly training and the home page |
 | `c3-campaign-agent` | The category managers' agent, its tools and approvals |
