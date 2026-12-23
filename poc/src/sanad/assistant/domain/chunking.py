@@ -26,14 +26,19 @@ def chunk_by_clause(text: str) -> list[str]:
     return chunks
 
 
-def parse_policy(raw: str) -> list[Chunk]:
+def read_header(raw: str) -> tuple[str, dict[str, str], str]:
+    """Returns the document's name with its version, the header fields and the text."""
     try:
         header, body = raw.split("---\n", 1)
         meta = {key: value.strip() for key, value in (line.split(":", 1) for line in header.strip().split("\n"))}
         date.fromisoformat(meta["effective_from"])
-        name = f"{meta['doc_id']}-v{int(meta['version'])}"
+        return f"{meta['doc_id']}-v{int(meta['version'])}", {"language": meta["language"], "effective_to": meta["effective_to"], **meta}, body
     except (KeyError, ValueError) as error:
         raise RejectedPolicy(f"the header is not readable: {error}") from error
+
+
+def parse_policy(raw: str) -> list[Chunk]:
+    name, meta, body = read_header(raw)
     if HIDDEN_COMMANDS.search(body):
         raise RejectedPolicy(f"{name}: hidden instructions found")
     if not body.strip():

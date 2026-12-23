@@ -16,7 +16,7 @@ dependencies = { file = ["requirements.txt"] }
 where = ["src"]
 
 [tool.setuptools.package-data]
-"sanad.assistant.api" = ["views/*.html"]
+"sanad.assistant.api" = ["views/*"]
 "sanad.assistant.adapters.persistence" = ["migrations/*.sql"]
 "sanad.campaigns.adapters.persistence" = ["migrations/*.sql"]
 "sanad.campaigns.api" = ["views/*"]

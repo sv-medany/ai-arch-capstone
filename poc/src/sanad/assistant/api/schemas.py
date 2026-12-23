@@ -29,6 +29,15 @@ class ChatResponse(BaseModel):
     trace: TraceView
 
 
+class IngestionStepView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    name: str
+    ok: bool
+    seconds: float
+    detail: str
+
+
 class IngestionRunView(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -37,6 +46,7 @@ class IngestionRunView(BaseModel):
     embedded: int
     seconds: float
     note: str
+    steps: list[IngestionStepView] = []
 
 
 class PolicyStatusView(BaseModel):
@@ -44,3 +54,38 @@ class PolicyStatusView(BaseModel):
 
     live: dict[str, int]
     runs: list[IngestionRunView]
+
+
+class LoginForm(BaseModel):
+    username: str = Field(min_length=1, max_length=50)
+    password: str = Field(min_length=1, max_length=200)
+
+
+class EditorView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    full_name: str
+
+
+class PolicyUpload(BaseModel):
+    text: str = Field(min_length=1, max_length=100_000)
+
+
+class PublishedView(BaseModel):
+    document: str
+
+
+class PolicyChangeView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    document: str
+    action: str
+    editor: str
+    at: str
+
+
+class DeskView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    documents: list[str]
+    changes: list[PolicyChangeView]

@@ -50,6 +50,7 @@ def test_a_new_policy_goes_live_and_old_orders_keep_the_old_one(shop):
     assert "within 7 days" in answer(services, "Can I return headphones?")
     (folder / "returns-en-v3.md").write_text(NEW, encoding="utf-8")
     run = services.ingestion.run_if_changed(TODAY)
+    assert [step.name for step in run.steps][-1] == "Switch" and all(step.ok for step in run.steps)
     assert run.status == RunStatus.LIVE and run.embedded == 2                           # only the changed clauses
     assert "within 10 days" in answer(services, "Can I return headphones?")
     assert "within 7 days" in answer(services, "Can I return order 1044?")
@@ -69,6 +70,7 @@ def test_a_bad_document_never_reaches_customers(shop, text, reason):
     (folder / "returns-en-v3.md").write_text(text, encoding="utf-8")
     run = services.ingestion.run_if_changed(TODAY)
     assert run.status == RunStatus.REJECTED and reason in run.note
+    assert [step.ok for step in run.steps][-1] is False and reason in run.steps[-1].detail       # the policy team sees where it stopped
     assert answer(services, "Can I return headphones?") == before
     assert services.ingestion.run_if_changed(TODAY) is None                             # not tried again until it changes
 

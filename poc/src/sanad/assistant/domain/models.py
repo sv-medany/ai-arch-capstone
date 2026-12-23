@@ -103,6 +103,14 @@ class RunStatus(StrEnum):
 
 
 @dataclass(frozen=True)
+class IngestionStep:
+    name: str
+    ok: bool
+    seconds: float
+    detail: str
+
+
+@dataclass(frozen=True)
 class IngestionRun:
     """What happened when the policies last changed."""
     fingerprint: str                 # identifies this exact set of documents
@@ -111,6 +119,23 @@ class IngestionRun:
     embedded: int                    # clauses that were new; the rest were reused
     seconds: float
     note: str
+    steps: list[IngestionStep] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class PolicyEditor:
+    """A member of the policy team. Only they can publish documents."""
+    id: str
+    username: str
+    full_name: str
+
+
+@dataclass(frozen=True)
+class PolicyChange:
+    document: str
+    action: str                      # published or withdrawn
+    editor: str
+    at: str
 
 
 @dataclass(frozen=True)

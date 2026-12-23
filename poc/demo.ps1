@@ -43,6 +43,7 @@ function Start-Everything {
     Write-Host "Customer groups http://localhost:8080/customers.html"
     Write-Host "Staff portal    http://localhost:8001   (noura, faisal or layla, password in .env)"
     Write-Host "Assistant       http://localhost:8000"
+    Write-Host "Policy desk     http://localhost:8000/desk (mona)"
     Write-Host "Airflow         http://localhost:8088"
     Write-Host "MLflow          http://localhost:5000"
     Write-Host "Next: .\demo.ps1 play"

@@ -11,3 +11,11 @@ def hash_password(password: str, salt: bytes | None = None) -> str:
 
 def password_matches(password: str, stored: str) -> bool:
     return hmac.compare_digest(hash_password(password, bytes.fromhex(stored.partition("$")[0])), stored)
+
+
+NOBODY = hash_password("no such person")
+
+
+def password_matches_account(password: str, stored: str | None) -> bool:
+    """Takes as long for an unknown name as for a wrong password, so names can't be guessed."""
+    return password_matches(password, stored or NOBODY) and stored is not None

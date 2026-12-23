@@ -27,6 +27,7 @@ x-assistant: &assistant
   SANAD_ASSISTANT_DATABASE: postgresql://assistant:${ASSISTANT_DB_PASSWORD:?copy .env.example to .env}@postgres/assistant
   SANAD_QDRANT_URL: http://qdrant:6333
   SANAD_SECRET: ${ASSISTANT_SECRET:?}
+  SANAD_DEMO_PASSWORD: ${SANAD_DEMO_PASSWORD:-sanad-demo}
 
 x-personalization: &personalization
   SANAD_KAFKA_SERVERS: kafka:9092

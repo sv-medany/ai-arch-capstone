@@ -5,7 +5,7 @@ import hmac
 import time
 from dataclasses import dataclass
 
-CUSTOMER, CATEGORY_MANAGER, MARKETING_LEAD = "customer", "category_manager", "marketing_lead"
+CUSTOMER, CATEGORY_MANAGER, MARKETING_LEAD, POLICY_EDITOR = "customer", "category_manager", "marketing_lead", "policy_editor"
 LIFETIME = 8 * 3600
 
 
