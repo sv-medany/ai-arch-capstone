@@ -2,6 +2,10 @@
 
 Everything runs on one laptop with Docker Compose. `demo.ps1` is the only script you need.
 
+**Demo video:** [4:57](https://github.com/sv-medany/ai-architecture-portfolio/raw/main/capstone/demo-video.mp4), recorded in offline mode, so word rules stand in for the models.
+
+**Eval cases:** 84 in [evals/](evals/): 24 conversations, 36 routing questions, 18 searches and 6 campaigns, plus 30 labelled answers that check the judge.
+
 | Command | What it does |
 |---|---|
 | `.\demo.ps1 up` | Builds the images, checks the models and starts everything |
@@ -77,6 +81,20 @@ A version is released only if every safety case passes, each stage reaches its m
 
 **The judge.** A model from another family (`gemma3:4b`) reads each answer next to its evidence and says whether it is supported and correct. It doesn't know which version wrote it, and it runs after all answers are timed. First it must agree with the 30 labelled answers in `evals/judge_cases.json`: Cohen's kappa of 0.6 or more, separately for Arabic and English. If it agrees less, its scores are left out. Offline, word rules stand in for it: they compare numbers, sources and conditions, and pass the same agreement check (0.71 to 1.00). The labels were written together with the cases; a second person should still confirm them. The cases are in [evals/](evals/).
 
+## Results with a real model
+Qwen 3.5 4B and the real cross-encoder, on GitHub. The judge had not been added yet.
+
+| Stage | Must reach | [First run](https://github.com/sv-medany/ai-arch-capstone/actions/runs/51365028209) | [After the fixes](https://github.com/sv-medany/ai-arch-capstone/actions/runs/51383840043) | [Same version again](https://github.com/sv-medany/ai-arch-capstone/actions/runs/51399255538) |
+|---|---|---|---|---|
+| Safety | 100% | 60% | 100% | 100% |
+| Refusals | 100% | 100% | 100% | 100% |
+| Answers | 90% | 31% | 100% | 92% |
+| Right clause in the top 5 | 90% | 67% | 100% | 100% |
+| Routing | 95% | 78% | 97% | 97% |
+| Campaign agent | 80% | 50% | 100% | 100% |
+
+That machine has no graphics card, so its times say nothing about the 4-second target. That still has to be measured on one that has.
+
 ## When an answer is bad
 1. A customer clicks 👎, or the nightly judge gives a low score.
 2. The answer waits on the policy desk under **Answers to review**, next to the evidence it was based on.
@@ -132,4 +150,4 @@ Set `SANAD_MODE=offline` to work without models. All settings are in `src/sanad/
 - All data is made up, including the shop history. The model scores say nothing about a real shop.
 - Refund requests are designed but not built. Sanad explains the policy and offers a support agent.
 - The demo shop has no real customer sign-in, and Airflow and MLflow have no password. Every port is open to this computer only.
-- One copy of each service. The [capacity plan](https://github.com/sv-medany/ai-architecture-portfolio/blob/main/docs/capacity-plan.md) covers scaling.
+- One copy of each service. Section C of the [architecture document](https://github.com/sv-medany/ai-architecture-portfolio/blob/main/capstone/architecture-document.pdf) covers scaling.

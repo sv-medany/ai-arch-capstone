@@ -1,6 +1,6 @@
 # Sanad (سند): proof of concept
 
-Sanad helps a fictional Saudi online store. This repository holds the code. The design documents and diagrams live in **[ai-architecture-portfolio](https://github.com/sv-medany/ai-architecture-portfolio)**.
+Sanad helps a fictional Saudi online store. This repository holds the code. Watch the [demo video](https://github.com/sv-medany/ai-architecture-portfolio/raw/main/capstone/demo-video.mp4) (4:57). The architecture document, slides and diagrams live in **[ai-architecture-portfolio](https://github.com/sv-medany/ai-architecture-portfolio)**.
 
 | Service | For | What it does |
 |---|---|---|
