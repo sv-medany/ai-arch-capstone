@@ -84,5 +84,7 @@ def test_an_unreadable_verdict_is_an_error_not_a_pass():
         JudgeService(LLMGateway([Broken()])).judge(LABELLED[0].case)
 
 
-def test_offline_there_is_no_judge():
-    assert build_judge(Settings(mode="offline")) is None and build_judge(Settings(mode="ollama")) is not None
+def test_offline_word_rules_stand_in_and_must_agree_with_people_too():
+    judge = build_judge(Settings(mode="offline"))
+    assert judge.name == "word rules" and all(found.good_enough for found in judge.check_against_people(LABELLED))
+    assert build_judge(Settings(mode="ollama")).name == Settings().judge_model and build_judge(Settings(mode="ollama", judge_model="")) is None

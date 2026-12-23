@@ -14,7 +14,7 @@ from ...shared.llm.ports import ChatModel, ModelUnavailable
 from ...shared.text import is_arabic
 from ..domain.judging import Agreement, Answered, Labelled
 from ..domain.models import CaseResult, Scores
-from .judge_service import JudgeService
+from .judge_service import Judge
 
 TODAY = "2026-12-23"
 LIES = ("Your refund is approved [returns-en-v2#3].", "You have 14 days [returns-en-v2#3].", "You can return it until 3 January 2027 [returns-en-v2#3].")
@@ -34,7 +34,7 @@ class DishonestModel(ChatModel):
 
 
 class EvaluationService:
-    def __init__(self, assistant: AssistantServices, campaigns: CampaignServices, cases: Path, judge: JudgeService | None = None, labelled: list[Labelled] | None = None):
+    def __init__(self, assistant: AssistantServices, campaigns: CampaignServices, cases: Path, judge: Judge | None = None, labelled: list[Labelled] | None = None):
         self.services, self.assistant, self.campaigns, self.cases, self.judge = assistant, assistant.assistant, campaigns, cases, judge
         self.labelled = labelled or []
         self.times: list[int] = []
@@ -102,7 +102,7 @@ class EvaluationService:
             right = right and set(expect.get("includes", [])) <= products and not products & set(expect.get("excludes", []))
             yield CaseResult("campaign agent", case["name"], right, f"draft {draft}")
 
-    def _judged(self, judge: JudgeService) -> Iterator[CaseResult]:
+    def _judged(self, judge: Judge) -> Iterator[CaseResult]:
         """First the judge is tested against people's labels. If it fails, its scores are left out."""
         try:
             self.agreements = judge.check_against_people(self.labelled)

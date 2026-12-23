@@ -27,14 +27,15 @@ def main() -> int:
     # Its own private stores, so testing never touches real chats or campaigns.
     private = replace(settings, qdrant_url=":memory:", assistant_database=":memory:", campaigns_database=":memory:")
     campaigns = build_campaigns(private)
-    evaluation = EvaluationService(with_policies(build_services(private), private), campaigns, EVALS, build_judge(settings), labelled_answers(EVALS / "judge_cases.json"))
+    judge = build_judge(settings)
+    evaluation = EvaluationService(with_policies(build_services(private), private), campaigns, EVALS, judge, labelled_answers(EVALS / "judge_cases.json"))
     version = current_version(settings, campaigns)
     print(f"Testing agent version {version.id} ({setup})\n")
     results = []
     for result in evaluation.run():
         results.append(result)
         show(result)
-    show_judge(evaluation.agreements, settings)
+    show_judge(evaluation.agreements, judge.name if judge else "none")
     record, previous = ReleaseGate(registry, settings.answer_seconds * 1000).decide(version, setup, evaluation.scores(results))
     summary(record, previous)
     return not record.released
@@ -46,11 +47,11 @@ def show(result: CaseResult) -> None:
         print(f"       {result.detail}")
 
 
-def show_judge(agreements: list[Agreement], settings: Settings) -> None:
+def show_judge(agreements: list[Agreement], name: str) -> None:
     if not agreements:
-        print("\nJudge: not used offline" if settings.mode == "offline" else f"\nJudge {settings.judge_model or 'none'}: no verdicts. Is the model installed?")
+        print(f"\nJudge {name}: no verdicts. Is the model installed?")
         return
-    print(f"\nJudge {settings.judge_model}, agreement with people's labels (Cohen's kappa, needs {MINIMUM_KAPPA})")
+    print(f"\nJudge {name}, agreement with people's labels (Cohen's kappa, needs {MINIMUM_KAPPA})")
     for found in agreements:
         print(f"  {found.language} {found.question:<10} {found.kappa:.2f} on {found.cases} answers")
     if not all(found.good_enough for found in agreements):
