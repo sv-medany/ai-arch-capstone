@@ -21,6 +21,10 @@ class Chunk:
         return self.id.partition("#")[0].rpartition("-v")[0]
 
     @property
+    def version(self) -> int:
+        return int(self.id.partition("#")[0].rpartition("-v")[2])
+
+    @property
     def body(self) -> str:
         """The clause without its heading."""
         return self.text.partition("\n")[2].replace("\n", " ")
