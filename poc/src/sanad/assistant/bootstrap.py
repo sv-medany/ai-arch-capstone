@@ -17,6 +17,7 @@ from .adapters.ranking.factory import reranker
 from .adapters.tools.demo_orders import DemoOrders
 from .adapters.vector.qdrant_index import QdrantIndex
 from .domain.models import IndexCheck
+from .domain.ports import Reranker
 from .services.assistant_service import AssistantService
 from .services.ingestion_service import IngestionService
 from .services.intent_router import ModelRouter, RuleRouter
@@ -38,19 +39,23 @@ def build_services(settings: Settings) -> AssistantServices:
     models, index = model_factory(settings), QdrantIndex(settings.qdrant_url)
     database = Database(settings.assistant_database, MIGRATIONS)
     embedder, gateway, runs = models.embedder(), LLMGateway(models.chat_hosts()), SqlIngestionRunRepository(database)
-    rules = RuleRouter()
+    ranker, simple, rules = reranker(settings), CoverageReranker(), RuleRouter()
     router = ModelRouter(gateway, rules, settings.minimum_confidence) if gateway.hosts else rules
     checks = [IndexCheck(**check) for check in json.loads((settings.policies.parent / "index_checks.json").read_text(encoding="utf-8"))]
     return AssistantServices(
         AssistantService(
             router=router,
-            retrieve=RetrievalService(embedder, index, reranker(settings), settings.minimum_relevance),
+            retrieve=RetrievalService(embedder, index, ranker, minimum(settings, ranker)),
             orders=DemoOrders(),
             memory=MemoryService(SqlConversationRepository(database), SqlTurnRepository(database)),
             gateway=gateway),
         # The gate uses the simple re-ranker, so testing an index doesn't slow down customers.
-        IngestionService(PolicyFolder(settings.policies), embedder, index, RetrievalService(embedder, index, CoverageReranker(), settings.minimum_relevance), runs, checks),
+        IngestionService(PolicyFolder(settings.policies), embedder, index, RetrievalService(embedder, index, simple, minimum(settings, simple)), runs, checks),
         PolicyStatusService(index, runs))
+
+
+def minimum(settings: Settings, ranker: Reranker) -> float:
+    return ranker.minimum if settings.minimum_relevance is None else settings.minimum_relevance
 
 
 def build_assistant(settings: Settings) -> AssistantService:

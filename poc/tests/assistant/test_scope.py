@@ -103,3 +103,19 @@ def test_the_vector_search_has_its_own_minimum():
 
 def test_the_checks_file_is_valid():
     assert all(set(c) == {"question", "language", "must_find"} for c in json.loads((SETTINGS.policies.parent / "index_checks.json").read_text(encoding="utf-8")))
+
+
+@pytest.mark.parametrize("message,reply,roads", [
+    ("Can I return headphones?", answer("order", "policy"), {"policy"}),                       # no order was mentioned
+    ("I want to return order 1044", answer("order"), {"order", "policy"}),                     # needs the rule too
+    ("Can SKU-4471 be returned?", answer("policy", confidence=3), {"policy"}),                 # unsure, but the rules agree
+])
+def test_code_corrects_common_slips_of_a_small_model(message, reply, roads):
+    assert router(reply).choose(message, Memory()).roads == roads
+
+
+def test_a_follow_up_with_odd_wording_still_finds_the_product_rule():
+    assistant = with_policies(build_services(SETTINGS), SETTINGS).assistant
+    context = ChatContext("c1", "follow", "2026-12-23")
+    assistant.chat("Can I return headphones?", context)
+    assert "returns-en-v2#3" in assistant.chat("and the policy if my cousin already wore them?", context).trace.sources

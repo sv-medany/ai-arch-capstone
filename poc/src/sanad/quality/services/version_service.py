@@ -3,6 +3,7 @@ import hashlib
 import json
 
 from ...assistant.adapters.ranking.factory import reranker
+from ...assistant.bootstrap import minimum
 from ...assistant.services import intent_router, messages
 from ...campaigns.bootstrap import CampaignServices
 from ...campaigns.services import campaign_agent
@@ -24,6 +25,6 @@ def current_version(settings: Settings, campaigns: CampaignServices) -> AgentVer
         "router_prompt": fingerprint([intent_router.SYSTEM, intent_router.SCHEMA]),
         "campaign_prompt": fingerprint(campaign_agent.SYSTEM),
         "campaign_tools": fingerprint(campaigns.agent.toolbox.specs()),
-        "minimum_scores": f"similarity {settings.minimum_similarity}, relevance {settings.minimum_relevance}, confidence {settings.minimum_confidence}",
+        "minimum_scores": f"similarity {settings.minimum_similarity}, relevance {minimum(settings, reranker(settings))}, confidence {settings.minimum_confidence}",
         "policies": fingerprint({p.name: p.read_text(encoding="utf-8") for p in settings.policies.glob("*.md")}),
     })

@@ -22,7 +22,7 @@ class Settings:
     campaigns_database: str = env("SANAD_CAMPAIGNS_DATABASE", ":memory:")
     qdrant_url: str = env("SANAD_QDRANT_URL", ":memory:")
     minimum_similarity: float = field(default_factory=lambda: float(os.getenv("SANAD_MIN_SIMILARITY", "0.35")))   # vector search; calibrate per model
-    minimum_relevance: float = field(default_factory=lambda: float(os.getenv("SANAD_MIN_RELEVANCE", "0.5")))     # re-ranker, 0 to 1
+    minimum_relevance: float | None = field(default_factory=lambda: float(os.environ["SANAD_MIN_RELEVANCE"]) if os.getenv("SANAD_MIN_RELEVANCE") else None)   # empty uses the re-ranker's own
     kafka_servers: str = env("SANAD_KAFKA_SERVERS", "")            # empty keeps personalization in memory
     clickhouse_url: str = env("SANAD_CLICKHOUSE_URL", "http://127.0.0.1:8123/customers")
     redis_url: str = env("SANAD_REDIS_URL", "redis://127.0.0.1:6379/0")

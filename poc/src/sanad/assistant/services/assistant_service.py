@@ -65,8 +65,9 @@ class AssistantService:
             trace.policy_date = order.bought if order else context.today      # the policy in force when they bought it
             trace.query = rewrite(text, pinned)
             chunks = self.retrieve.run(trace.query, "ar" if arabic else "en", trace.policy_date)
-            if not chunks and order:                            # the wording hid the point, so ask about the product itself
-                trace.query = f"إرجاع {pinned.product}" if arabic else f"return {order.item}"
+            follows_up = pinned.product and not find_product(text)
+            if not chunks and (order or follows_up):            # the wording hid the point, so ask about the product itself
+                trace.query = f"إرجاع {pinned.product}" if arabic else f"return {order.item if order else pinned.product}"
                 chunks = self.retrieve.run(trace.query, "ar" if arabic else "en", trace.policy_date)
             if not chunks:
                 return FIXED["unknown"][arabic]
@@ -79,17 +80,22 @@ class AssistantService:
         trace.deadlines = [f"{d.clause}: {d.last_day}" for d in limits]
         known = "\n".join([facts, *(f"[{d.clause}] {last_day(d, arabic)}" for d in limits)])
         note = "" if order else " " + TODAYS_POLICY[arabic]
-        prompt = build_prompt(text, known, chunks, memory, context.today)
-        for _ in range(2):                                     # one retry, then a human
+        prompt = build_prompt(text, known, chunks, memory)
+        for _ in range(2):                                     # one retry, then the policy text itself
             try:
-                draft = self.gateway.complete(SYSTEM, prompt)
+                draft = self.gateway.complete(SYSTEM, prompt + rejected(trace.problems))
             except ModelUnavailable:
                 trace.model = "none: showing the policy text"
                 return excerpt(facts, chunks, limits, arabic) + note
             trace.model, trace.problems = draft.host, output_guard(draft.text, chunks, known)
             if not trace.problems:
                 return draft.text + note
-        return FIXED["human"][arabic]
+        trace.model = "drafts rejected: showing the policy text"
+        return f"{excerpt(facts, chunks, limits, arabic)}{note} {FIXED['offer'][arabic]}"
+
+
+def rejected(problems: list[str]) -> str:
+    return f"\n\nYOUR LAST DRAFT WAS REJECTED: it {'; it '.join(problems)}. Write it again without that problem." if problems else ""
 
 
 def finish_earlier_question(text: str, memory: Memory) -> str:
@@ -108,16 +114,16 @@ def last_day(deadline: Deadline, arabic: bool) -> str:
     return LAST_DAY[deadline.is_open][arabic].format(deadline.last_day)
 
 
-def build_prompt(text: str, known: str, chunks: list[Chunk], memory: Memory, today: str) -> str:
+def build_prompt(text: str, known: str, chunks: list[Chunk], memory: Memory) -> str:
     """The customer's own dates are hidden, so the model can only use ours."""
     sources = "\n".join(f"[{c.id}] {c.text}" for c in chunks)
     recent = "\n".join(f"Customer: {hide_dates(t.question)}\nSanad: {t.answer}" for t in memory.recent)
-    parts = {"SOURCES": sources, "ORDER and DEADLINES": known.strip(), "TODAY": today, "EARLIER": hide_dates(memory.summary), "RECENT TURNS": recent, "QUESTION": hide_dates(text)}
+    parts = {"SOURCES": sources, "ORDER and DEADLINES": known.strip() or "No order was named, so don't write any date.", "EARLIER": hide_dates(memory.summary), "RECENT TURNS": recent, "QUESTION": hide_dates(text)}
     return "\n\n".join(f"{name}:\n{value}" for name, value in parts.items() if value)
 
 
 def excerpt(facts: str, chunks: list[Chunk], limits: list[Deadline], arabic: bool) -> str:
-    """No model available: show the facts and the best matching clauses as they are written."""
+    """No model, or no draft we can trust: show the facts and the best matching clauses as they are written."""
     by_clause = {d.clause: last_day(d, arabic) for d in limits}
     close = [c for c in chunks if c.score >= 0.85 * chunks[0].score][:2]
     return " ".join(part for part in [facts, *(f"{c.body} [{c.id}] {by_clause.get(c.id, '')}".strip() for c in close)] if part)

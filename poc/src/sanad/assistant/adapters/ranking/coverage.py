@@ -13,6 +13,7 @@ FULL = 0.9                       # covering this much of the question is a full 
 class CoverageReranker(Reranker):
     """How much of the question does this clause cover? Rare words count more."""
     name = "word coverage"
+    minimum = 0.5
 
     def score(self, question: str, chunks: list[Chunk], corpus: list[Chunk]) -> list[float]:
         vocabulary = [set(meanings(c.text)) for c in corpus]
