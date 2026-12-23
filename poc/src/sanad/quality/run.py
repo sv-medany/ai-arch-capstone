@@ -34,7 +34,7 @@ def main() -> int:
     for result in evaluation.run():
         results.append(result)
         show(result)
-    record, previous = ReleaseGate(registry).decide(version, setup, evaluation.scores(results))
+    record, previous = ReleaseGate(registry, settings.answer_seconds * 1000).decide(version, setup, evaluation.scores(results))
     summary(record, previous)
     return not record.released
 
@@ -50,7 +50,7 @@ def summary(record: ReleaseRecord, previous: ReleaseRecord | None) -> None:
     for stage, score in record.scores.stages.items():
         before = previous.scores.stages.get(stage) if previous else None
         print(f"{stage:<20}{score:>7.0%}{'-' if before is None else f'{before:.0%}':>9}")
-    print(f"{'P95 time':<20}{record.scores.p95_ms:>5.0f}ms")
+    print(f"{'P95 time':<20}{record.scores.p95_ms:>5.0f}ms, for answers that needed a search or an order")
     if previous:
         changes = record.version.changes_from(previous.version)
         print(f"\nCompared with {previous.version.id}: " + ("nothing changed" if not changes else ""))

@@ -1,5 +1,6 @@
 """Composition root: the only file that connects this service's adapters to its services."""
 import json
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from ..shared.config import Settings
 from ..shared.dates import today_in_riyadh
 from ..shared.llm.factory import model_factory
 from ..shared.llm.gateway import LLMGateway
+from ..shared.llm.ports import ModelUnavailable
 from ..shared.persistence.database import Database
 from .adapters.persistence.conversation_repository import SqlConversationRepository
 from .adapters.persistence.ingestion_run_repository import SqlIngestionRunRepository
@@ -17,7 +19,7 @@ from .adapters.ranking.coverage import CoverageReranker
 from .adapters.ranking.factory import reranker
 from .adapters.tools.demo_orders import DemoOrders
 from .adapters.vector.qdrant_index import QdrantIndex
-from .domain.models import IndexCheck
+from .domain.models import Chunk, IndexCheck
 from .domain.ports import Reranker
 from .services.assistant_service import AssistantService
 from .services.ingestion_service import IngestionService
@@ -53,7 +55,8 @@ def build_services(settings: Settings) -> AssistantServices:
             retrieve=RetrievalService(embedder, index, ranker, minimum(settings, ranker)),
             orders=DemoOrders(),
             memory=MemoryService(SqlConversationRepository(database), SqlTurnRepository(database)),
-            gateway=gateway),
+            gateway=gateway,
+            seconds=settings.answer_seconds),
         # The gate uses the simple re-ranker, so testing an index doesn't slow down customers.
         IngestionService(store, embedder, index, RetrievalService(embedder, index, simple, minimum(settings, simple)), runs, checks),
         PolicyStatusService(index, runs),
@@ -73,3 +76,16 @@ def with_policies(services: AssistantServices, settings: Settings) -> AssistantS
     if settings.qdrant_url == ":memory:":
         services.ingestion.run_if_changed(today_in_riyadh())
     return services
+
+
+def warm_up(services: AssistantServices) -> None:
+    """Loads every model before the first customer arrives. Loading one takes longer than a whole answer may."""
+    assistant = services.assistant
+    try:
+        assistant.retrieve.embedder.embed_question("return time")
+        example = [Chunk("example-en-v1#1", "1. Example\nKettles can be returned within 5 days.", "en", "2026-01-01", "9999-12-31")]
+        assistant.retrieve.reranker.score("return time", example, example)
+        if assistant.gateway.hosts:
+            assistant.gateway.complete("Answer in one word.", "Say hello")
+    except ModelUnavailable as problem:
+        logging.getLogger(__name__).warning("a model is not ready yet, so the first answers may be slow: %s", problem)

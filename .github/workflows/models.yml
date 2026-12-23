@@ -12,6 +12,7 @@ jobs:
     timeout-minutes: 170
     env:
       SANAD_MODEL_TIMEOUT: "600"
+      SANAD_ANSWER_SECONDS: "0"            # no graphics card here, so time is not judged. It is measured on the laptop
       FASTEMBED_CACHE_PATH: /tmp/models
     defaults:
       run:

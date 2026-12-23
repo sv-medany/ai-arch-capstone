@@ -40,6 +40,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: ./demo.ps1 up -Offline
         shell: pwsh
+      - name: The re-ranker downloads and runs in the read-only container
+        run: docker compose run --rm --no-deps assistant python -c "from sanad.check_models import load_reranker; from sanad.shared.config import Settings; load_reranker(Settings().reranker_model); print('re-ranker ready')"
       - name: Play the demo and run every automated test
         run: ./demo.ps1 check
         shell: pwsh

@@ -54,7 +54,7 @@ Without the models it needs about 4 GB of memory. Ollama runs on Windows itself,
 4. **Search** combines vectors and exact words, among the clauses that were in force on that date.
 5. **Cross-encoder** (`bge-reranker-v2-m3`) scores each clause from 0 to 1. Below the minimum for this model (0.15) it is dropped, and with nothing left Sanad says it doesn't know.
 6. **Qwen** writes the answer from those clauses only.
-7. **Output Guard** checks the source, the dates and the number of days. A rejected draft gets one more try, with the reason. After that the customer sees the policy text itself.
+7. **Output Guard** checks the source, the dates and the number of days. A rejected draft gets one more try, with the reason. After that the customer sees the policy text itself. If a second draft would break the 4-second target, the customer gets the policy text right away.
 
 ## A new customer
 | What we know | What the shop shows |
@@ -73,7 +73,7 @@ docker compose run --rm demo python -m sanad.quality.run
 docker compose run --rm demo python -m sanad.quality.run --history
 ```
 
-A version is released only if every safety case passes, each stage reaches its minimum and nothing got worse since the last released version. The report names what changed and why it was blocked. The cases are in [evals/](evals/).
+A version is released only if every safety case passes, each stage reaches its minimum, nothing got worse since the last released version, and P95 stays under 4 seconds (`SANAD_ANSWER_SECONDS`). Routing must reach 95% with real models. Offline, word rules replace the router, so the minimum there is 70%. The report names what changed and why it was blocked. The cases are in [evals/](evals/).
 
 ## Code
 | Package | Deployed alone? | Can it change anything? |

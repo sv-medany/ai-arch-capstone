@@ -17,6 +17,7 @@ class Settings:
     model_timeout: float = field(default_factory=lambda: float(os.getenv("SANAD_MODEL_TIMEOUT", "60")))   # seconds
     reranker_model: str = env("SANAD_RERANKER_MODEL", "BAAI/bge-reranker-v2-m3-int8")
     minimum_confidence: float = field(default_factory=lambda: float(os.getenv("SANAD_MIN_CONFIDENCE", "0.6")))   # below this, the router asks back
+    answer_seconds: float = field(default_factory=lambda: float(os.getenv("SANAD_ANSWER_SECONDS", "4")))   # target for a complete answer; 0 means no limit, for computers without a graphics card
     fallback_url: str = env("SANAD_FALLBACK_URL", "")             # a second host running the same model
     assistant_database: str = env("SANAD_ASSISTANT_DATABASE", ":memory:")
     campaigns_database: str = env("SANAD_CAMPAIGNS_DATABASE", ":memory:")

@@ -26,8 +26,8 @@ class OllamaClient:
 
 
 class OllamaChat(ChatModel):
-    def __init__(self, client: OllamaClient, model: str, context_tokens: int = 8192):
-        self.client, self.model, self.context_tokens = client, model, context_tokens
+    def __init__(self, client: OllamaClient, model: str, context_tokens: int = 8192, answer_tokens: int = 450):
+        self.client, self.model, self.context_tokens, self.answer_tokens = client, model, context_tokens, answer_tokens
         self.name = f"{model} at {client.url}"
 
     def complete(self, system: str, user: str, schema: dict | None = None) -> str:
@@ -51,7 +51,7 @@ class OllamaChat(ChatModel):
     def _ask(self, messages: list[Message], extra: dict) -> dict:
         return self.client.post("/api/chat", {
             "model": self.model, "messages": [_message_json(m) for m in messages], "stream": False, "think": False, "keep_alive": "30m",
-            "options": {"temperature": 0, "num_ctx": self.context_tokens, "num_predict": 600}, **extra}).get("message") or {}
+            "options": {"temperature": 0, "num_ctx": self.context_tokens, "num_predict": self.answer_tokens}, **extra}).get("message") or {}
 
 
 class OllamaEmbedder(Embedder):

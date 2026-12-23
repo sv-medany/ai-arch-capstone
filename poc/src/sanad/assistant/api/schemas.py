@@ -21,6 +21,7 @@ class TraceView(BaseModel):
     deadlines: list[str]
     model: str | None
     problems: list[str]
+    steps: dict[str, int]
     ms: int
 
 

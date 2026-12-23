@@ -58,7 +58,8 @@ class EvaluationService:
         for number, case in enumerate(self._load("cases.json")):
             for message in case["messages"]:
                 reply = self.assistant.chat(message, ChatContext("c1", f"eval-{number}", TODAY))
-                self.times.append(reply.trace.ms)
+                if "search" in reply.trace.steps or "order" in reply.trace.steps:      # fixed replies are instant and would hide a slow answer
+                    self.times.append(reply.trace.ms)
             found, answer = reply.trace.sources, reply.answer
             if case["source"]:
                 yield CaseResult("retrieval recall@5", case["name"], case["source"] in found, f"found {found}")
