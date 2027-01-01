@@ -36,8 +36,9 @@ def _problems(text: str, brief: Brief, products: list[Product]) -> list[str]:
     offers = {int(n) for n in PERCENT.findall(plain)} | ({50} if HALF.search(plain) else set())
     if offers - {brief.discount}:
         found.append(f"states a discount other than {brief.discount}%")
-    if {int(a or b) for a, b in PRICE.findall(plain)} - _real_prices(products, brief.discount):
-        found.append("states a price that is not in the catalogue")
+    if wrong := {int(a or b) for a, b in PRICE.findall(plain)} - _real_prices(products, brief.discount):
+        real = ", ".join(f"{p.sku} SAR {p.price:.0f}" for p in products)
+        found.append(f"states the price {', '.join(map(str, sorted(wrong)))}, but the products in this draft cost: {real}")
     if calendar_days(text) - calendar_days(brief.goal):
         found.append("states a date the manager did not give")
     if LINK.search(plain):

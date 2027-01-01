@@ -86,7 +86,7 @@ class SaveDraft(Tool):
         if found := problems(products, brief, brief.discount):
             return ToolResult(False, "Not saved. " + "; ".join(found))
         if found := message_problems(brief, products, given.message_ar, given.message_en):
-            return ToolResult(False, f"Not saved: {'; '.join(found)}. Write the messages again without that")
+            return ToolResult(False, f"Not saved: {'; '.join(found)}. Call save_draft again with corrected messages")
         version = context.draft.version + 1 if context.draft else 1
         draft = Draft(version, skus, brief.discount, brief.segment, self.audience.count(brief.segment), given.message_ar, given.message_en)
         if context.draft and draft == replace(context.draft, version=version, status=draft.status, approvals=[]):
