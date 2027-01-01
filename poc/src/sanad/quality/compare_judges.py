@@ -7,7 +7,7 @@ from ..shared.config import Settings
 from ..shared.llm.ports import ModelUnavailable
 from .adapters.judge_cases import labelled_answers
 from .bootstrap import EVALS, build_judge
-from .domain.judging import MINIMUM_KAPPA, Agreement, Labelled
+from .domain.judging import MINIMUM_KAPPA, QUESTIONS, Agreement, Labelled, Verdict, agreement
 from .services.judge_service import Judge
 
 
@@ -21,10 +21,12 @@ def main() -> int:
 def compare(judge: Judge, labelled: list[Labelled]) -> bool:
     started = time.perf_counter()
     try:
-        agreements = judge.check_against_people(labelled)
+        verdicts = [judge.judge(item.case) for item in labelled]
     except ModelUnavailable as problem:
         print(f"{judge.name}: no verdicts, {problem}")
         return False
+    agreements = agreement(labelled, verdicts)
+    show_disagreements(labelled, verdicts)
     show(judge.name, agreements, (time.perf_counter() - started) / len(labelled))
     return all(found.good_enough for found in agreements)
 
@@ -33,6 +35,14 @@ def show(name: str, agreements: list[Agreement], seconds: float) -> None:
     scores = ", ".join(f"{found.language} {found.question} {found.kappa:.2f}" for found in agreements)
     verdict = "may judge" if all(found.good_enough for found in agreements) else f"may not judge, every score must reach {MINIMUM_KAPPA}"
     print(f"{name}: {scores} | {seconds:.1f} s per answer | {verdict}", flush=True)
+
+
+def show_disagreements(labelled: list[Labelled], verdicts: list[Verdict]) -> None:
+    """Worth reading: sometimes the label is wrong, not the judge."""
+    for item, verdict in zip(labelled, verdicts, strict=True):
+        for question in QUESTIONS:
+            if (said := getattr(verdict, question)) != getattr(item.label, question):
+                print(f"  {item.case.language} | {item.case.name} | {question}: the judge says {said}, the person says {not said}. {verdict.reason}")
 
 
 if __name__ == "__main__":
