@@ -4,7 +4,7 @@ import json
 import time
 
 from ...shared.llm.ports import Embedder
-from ..domain.chunking import RejectedPolicy, close_older_versions, parse_policy
+from ..domain.chunking import LONGEST, OVERLAP, RejectedPolicy, close_older_versions, parse_policy
 from ..domain.models import Chunk, IndexCheck, IngestionRun, IngestionStep, RunStatus
 from ..domain.ports import PolicyStore, VectorIndex
 from ..domain.repositories import IngestionRunRepository
@@ -34,7 +34,7 @@ class IngestionService:
     def run_if_changed(self, today: str) -> IngestionRun | None:
         """Returns None when the documents are the same as last time."""
         documents = self.store.documents()
-        fingerprint = hashlib.sha256(json.dumps([self.embedder.name, documents], sort_keys=True).encode()).hexdigest()
+        fingerprint = hashlib.sha256(json.dumps([self.embedder.name, LONGEST, OVERLAP, documents], sort_keys=True).encode()).hexdigest()
         last = self.runs.latest()
         if last and last[0].fingerprint == fingerprint:
             return None

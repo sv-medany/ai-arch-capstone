@@ -67,7 +67,7 @@ function reviewCard(review, causes) {
   const answer = make("p", review.answer); answer.dir = "auto";
   proof.append(make("summary", "What the answer was based on"), make("p", review.evidence || "Nothing"));
   cause.append(...causes.map((name) => make("option", name))); cause.setAttribute("aria-label", "Cause");
-  const source = Object.assign(make("input"), { placeholder: "right clause, such as returns-en-v2#3", value: review.evidence.match(/\[([a-z-]+-v\d+#\d+)\]/)?.[1] ?? "" });
+  const source = Object.assign(make("input"), { placeholder: "right clause, such as returns-en-v2#3", value: review.evidence.match(/\[([a-z-]+-v\d+#\d+(?:p\d+)?)\]/)?.[1] ?? "" });
   const words = Object.assign(make("input"), { placeholder: "the answer must mention" });
   const save = make("button", "Save review", "main"), error = make("span", "", "error");
   source.setAttribute("aria-label", "Right clause"); words.setAttribute("aria-label", "The answer must mention");

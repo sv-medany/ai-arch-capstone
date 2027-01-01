@@ -5,7 +5,7 @@ from ..domain.models import Cause, FoundBy, PolicyEditor, Review
 from ..domain.ports import GoldenSet
 from ..domain.repositories import FeedbackRepository, ReviewRepository
 
-CLAUSE = re.compile(r"[a-z]+(-[a-z]+)+-v\d+#\d+")
+CLAUSE = re.compile(r"[a-z]+(-[a-z]+)+-v\d+#\d+(?:p\d+)?")
 
 
 class NotReviewed(ValueError):
