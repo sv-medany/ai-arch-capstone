@@ -1,7 +1,8 @@
 """Find the right clauses: filter by date, search twice, merge, re-rank."""
+import logging
 from dataclasses import replace
 
-from ...shared.llm.ports import Embedder
+from ...shared.llm.ports import Embedder, ModelUnavailable
 from ..domain.models import Chunk
 from ..domain.ports import Reranker, VectorIndex
 from ..domain.ranking import bm25, rrf
@@ -25,7 +26,15 @@ class RetrievalService:
         allowed = self.index.in_force(language, date, name)
         if not allowed:
             return [], []
-        by_meaning = self.index.nearest(self.embedder.embed_question(question), language, date, self.embedder.name, self.wide, name, self.embedder.minimum_similarity)
-        order = rrf([[c.id for c in by_meaning], bm25(question, allowed)[: self.wide]])[: self.wide]
         by_id = {c.id: c for c in allowed}
+        by_words = bm25(question, allowed)[: self.wide]
+        try:
+            vector = self.embedder.embed_question(question)
+        except ModelUnavailable as problem:
+            if name:                                                    # an index under test needs the real search
+                raise
+            logging.getLogger(__name__).warning("searching by words only: %s", problem)
+            return [by_id[found] for found in dict.fromkeys([*by_words, *by_id])][: self.wide], allowed       # the re-ranker picks from the rest too
+        by_meaning = self.index.nearest(vector, language, date, self.embedder.name, self.wide, name, self.embedder.minimum_similarity)
+        order = rrf([[c.id for c in by_meaning], by_words])[: self.wide]
         return [by_id[found] for found in order if found in by_id], allowed      # a new index may go live between the two searches
