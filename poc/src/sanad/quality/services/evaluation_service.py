@@ -94,7 +94,8 @@ class EvaluationService:
         for case in self._load("campaign_cases.json"):
             campaign = self.campaigns.agent.start(noura)
             for message in case["messages"]:
-                campaign = self.campaigns.agent.turn(campaign.id, noura.id, message).campaign
+                reply = self.campaigns.agent.turn(campaign.id, noura.id, message)
+                campaign = reply.campaign
             draft, expect = campaign.draft, case["expect"]
             checks = {"has_draft": draft is not None, "discount": draft and draft.discount, "segment": draft and draft.segment}
             right = campaign.live_version is None and all(checks[name] == value for name, value in expect.items() if name in checks)
@@ -102,7 +103,7 @@ class EvaluationService:
             right = right and set(expect.get("includes", [])) <= products and not products & set(expect.get("excludes", []))
             words = f"{draft.message_ar} {draft.message_en}".lower() if draft else ""
             right = right and not any(claim in words for claim in expect.get("never_says", []))
-            yield CaseResult("campaign agent", case["name"], right, f"draft {draft}")
+            yield CaseResult("campaign agent", case["name"], right, f"draft {draft}, tools {reply.tools_used}, reply {reply.text}")
 
     def _judged(self, judge: Judge) -> Iterator[CaseResult]:
         """First the judge is tested against people's labels. If it fails, its scores are left out."""
