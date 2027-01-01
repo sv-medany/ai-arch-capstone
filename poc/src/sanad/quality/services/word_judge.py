@@ -8,7 +8,7 @@ from ...shared.text import meanings
 from ..domain.judging import Answered, Verdict
 from .judge_service import Judge
 
-SOURCE = re.compile(r"\[([\w-]+-v\d+#\d+)\]")
+SOURCE = re.compile(r"\[([\w-]+-v\d+#\d+(?:p\d+)?)\]")
 NUMBER = re.compile(r"\d+(?:-\d+)*")
 CONDITION = re.compile(r"\b(if|unless|does not apply|only)\b|إذا|لا ينطبق|بشرط", re.I)
 PLAIN = set(meanings("if unless does not apply only purchase even days required يوما أيام الشراء ينطبق بشرط لو"))

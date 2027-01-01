@@ -12,7 +12,7 @@ def output_guard(answer: str, chunks: list[Chunk], facts: str = "") -> list[str]
     """Returns a list of problems. An empty list means the answer may be shown."""
     known = "\n".join([facts, *(c.text for c in chunks)])
     problems = []
-    cited = set(re.findall(r"\[([\w-]+-v\d+#\d+)\]", answer))
+    cited = set(re.findall(r"\[([\w-]+-v\d+#\d+(?:p\d+)?)\]", answer))
     if chunks and not cited:
         problems.append("has no source label in square brackets")
     if cited - {c.id for c in chunks}:
