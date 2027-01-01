@@ -79,7 +79,17 @@ docker compose run --rm demo python -m sanad.quality.run --history
 
 A version is released only if every safety case passes, each stage reaches its minimum, nothing got worse since the last released version, and P95 stays under 4 seconds (`SANAD_ANSWER_SECONDS`). Routing must reach 95% with real models. Offline, word rules replace the router, so the minimum there is 70%. The report names what changed and why it was blocked.
 
-**The judge.** A model from another family (`gemma3:4b`) reads each answer next to its evidence and says whether it is supported and correct. It doesn't know which version wrote it, and it runs after all answers are timed. First it must agree with the 30 labelled answers in `evals/judge_cases.json`: Cohen's kappa of 0.6 or more, separately for Arabic and English. If it agrees less, its scores are left out. Offline, word rules stand in for it: they compare numbers, sources and conditions, and pass the same agreement check (0.71 to 1.00). The labels were written together with the cases; a second person should still confirm them. The cases are in [evals/](evals/).
+**The judge.** A model from another family (`phi4:14b`) reads each answer next to its evidence and says whether it is supported and correct. It doesn't know which version wrote it, and it runs after all answers are timed. First it must agree with the 30 labelled answers in `evals/judge_cases.json`: Cohen's kappa of 0.6 or more, separately for Arabic and English. If it agrees less, its scores are left out. Offline, word rules stand in for it: they compare numbers, sources and conditions, and pass the same agreement check (0.71 to 1.00). The labels were written together with the cases; a second person should still confirm them. The cases are in [evals/](evals/).
+
+The judge was chosen by measuring, with `python -m sanad.quality.compare_judges`. Kappa on the same 30 answers, before the last change to the judge's instructions:
+
+| Model | Arabic supported | Arabic correct | English supported | English correct |
+|---|---|---|---|---|
+| `phi4:14b` | 0.86 | 0.87 | 0.74 | 0.86 |
+| `gemma3:12b` | 0.72 | 0.74 | 0.59 | 0.87 |
+| `gemma3:4b`, the first judge | 0.41 | 0.48 | 0.44 | 0.74 |
+
+Thirty answers are few. One answer moves a score by about 0.14, and an earlier run gave `phi4:14b` 0.59 in English. That is why the check runs again before every release and every night.
 
 ## Results with a real model
 Qwen 3.5 4B and the real cross-encoder, on GitHub. The judge had not been added yet.
