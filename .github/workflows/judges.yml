@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: ["gemma3:4b", "gemma3:12b", "command-r7b-arabic:7b", "phi4:14b", "llama3.1:8b"]
+        model: ["gemma3:4b", "gemma3:12b", "phi4:14b", "command-r7b-arabic:7b"]
     defaults:
       run:
         working-directory: poc

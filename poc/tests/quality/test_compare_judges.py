@@ -35,3 +35,9 @@ def test_a_missing_model_is_reported_and_does_not_crash(capsys):
         raise ModelUnavailable("not installed")
 
     assert compare(Says(missing), LABELLED) is False and "no verdicts" in capsys.readouterr().out
+
+
+def test_every_disagreement_is_listed(capsys):
+    compare(Says(lambda case: Verdict(True, True, "looks fine")), LABELLED)
+    wrong = sum(not item.label.supported for item in LABELLED) + sum(not item.label.correct for item in LABELLED)
+    assert capsys.readouterr().out.count("looks fine") == wrong
