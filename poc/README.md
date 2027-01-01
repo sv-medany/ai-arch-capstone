@@ -103,6 +103,17 @@ That machine has no graphics card, so its times say nothing about the 4-second t
 
 Airflow runs `nightly_grading` at 03:37 in Riyadh. The judge must first agree with people, then it reads 5% of the last day's answers. If fewer than 95% of the week's graded answers are supported, the last step turns red. To read more, start it by hand and change `share`.
 
+## When a tool fails
+Every tool, and the Order Tool behind the assistant, has 2 seconds. Reads get two tries inside that time, writes one. The agent never sees a crash, only a code:
+
+| Code | Meaning | What the agent does |
+|---|---|---|
+| `invalid_input` | A field is missing, unknown or of the wrong kind | Corrects it |
+| `not_found` | No such tool, product or segment | Asks the manager |
+| `not_allowed` | A rule says no: stock, margin or a claim in the text | Changes the draft |
+| `timeout` | No answer in 2 seconds | Tells the manager. Nothing was saved |
+| `unavailable` | The tool is broken | Tells the manager. Nothing was saved |
+
 ## Code
 | Package | Deployed alone? | Can it change anything? |
 |---|---|---|

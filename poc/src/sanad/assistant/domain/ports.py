@@ -8,6 +8,10 @@ class IndexUnavailable(Exception):
     """The vector index did not answer."""
 
 
+class OrdersUnavailable(Exception):
+    """The Order Tool did not answer in time, or not at all."""
+
+
 class VectorIndex(ABC):
     """Reads use the live index unless a name is given."""
 

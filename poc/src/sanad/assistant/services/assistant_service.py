@@ -11,7 +11,7 @@ from ...shared.text import is_arabic
 from ..domain.deadlines import Deadline, deadlines
 from ..domain.models import ChatContext, Chunk, Memory, Order, Reply, Trace, Turn
 from ..domain.output_guard import output_guard
-from ..domain.ports import IndexUnavailable, OrderReader
+from ..domain.ports import IndexUnavailable, OrderReader, OrdersUnavailable
 from ..domain.routing import claims_purchase, find_order_number, find_product, rewrite
 from .intent_router import OUT_OF_SCOPE, UNCLEAR, IntentRouter
 from .memory_service import MemoryService
@@ -33,6 +33,8 @@ class AssistantService:
             answer = self._answer(checked.text, arabic, memory, context, trace, started) if checked.safe else FIXED["blocked"][arabic]
         except IndexUnavailable:                               # orders and small talk still work without the index
             trace.problems, answer = ["the policy index is not answering"], FIXED["human"][arabic]
+        except OrdersUnavailable:
+            trace.problems, answer = ["the order tool is not answering"], FIXED["human"][arabic]
         turn = self.memory.remember(context.conversation, context.customer_id, Turn(checked.text, answer, trace.evidence), memory.pinned)
         trace.ms = round((time.perf_counter() - started) * 1000)
         return Reply(answer, trace, turn)

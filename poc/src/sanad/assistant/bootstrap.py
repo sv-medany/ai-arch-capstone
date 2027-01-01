@@ -20,6 +20,7 @@ from .adapters.policy_folder import PolicyFolder
 from .adapters.ranking.coverage import CoverageReranker
 from .adapters.ranking.factory import reranker
 from .adapters.tools.demo_orders import DemoOrders
+from .adapters.tools.limited_orders import LimitedOrders
 from .adapters.vector.qdrant_index import QdrantIndex
 from .domain.models import Chunk, IndexCheck
 from .domain.ports import Reranker
@@ -57,7 +58,7 @@ def build_services(settings: Settings) -> AssistantServices:
         AssistantService(
             router=router,
             retrieve=RetrievalService(embedder, index, ranker, minimum(settings, ranker)),
-            orders=DemoOrders(),
+            orders=LimitedOrders(DemoOrders()),
             memory=MemoryService(SqlConversationRepository(database), SqlTurnRepository(database)),
             gateway=gateway,
             seconds=settings.answer_seconds),
