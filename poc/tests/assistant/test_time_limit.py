@@ -3,10 +3,13 @@ import time
 
 import pytest
 
+from sanad.assistant.adapters.tools.limited_orders import LimitedOrders
 from sanad.assistant.bootstrap import build_assistant, build_services, warm_up
 from sanad.assistant.domain.models import ChatContext
+from sanad.assistant.domain.ports import OrderReader
 from sanad.shared.config import Settings
 from sanad.shared.llm.gateway import LLMGateway
+from sanad.shared.time_limit import TimeLimit
 
 
 class SlowLiar:
@@ -43,3 +46,14 @@ def test_every_model_is_loaded_before_the_first_customer():
 
 def test_a_missing_model_does_not_stop_the_start():
     warm_up(build_services(Settings(mode="ollama", ollama_url="http://127.0.0.1:9", reranker_model="none")))
+
+
+def test_a_slow_order_tool_never_keeps_a_customer_waiting():
+    class Hangs(OrderReader):
+        def get_order(self, order_id, customer_id):
+            time.sleep(0.5)
+
+    assistant = build_assistant(Settings(mode="offline"))
+    assistant.orders = LimitedOrders(Hangs(), TimeLimit(0.1))
+    reply = assistant.chat("Where is order 1043?", ChatContext("c1", "hangs", "2026-12-23"))
+    assert "support agent" in reply.answer and reply.trace.problems == ["the order tool is not answering"] and reply.trace.ms < 400

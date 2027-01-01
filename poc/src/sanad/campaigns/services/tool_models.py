@@ -1,5 +1,6 @@
 """Data classes for the agent's tools: what a tool may see, what it accepts and what it returns."""
 from dataclasses import dataclass
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -15,10 +16,23 @@ class ToolContext:
     draft: Draft | None
 
 
+class ToolError(StrEnum):
+    """Why a tool didn't do it. The model and the logs see the same code."""
+    INVALID_INPUT = "invalid_input"
+    NOT_FOUND = "not_found"
+    NOT_ALLOWED = "not_allowed"
+    TIMEOUT = "timeout"
+    UNAVAILABLE = "unavailable"
+
+
 @dataclass(frozen=True)
 class ToolResult:
-    ok: bool
-    text: str                         # what the model reads
+    text: str
+    error: ToolError | None = None
+
+    @property
+    def for_model(self) -> str:
+        return f"{self.text} (error: {self.error})" if self.error else self.text
 
 
 class ToolInput(BaseModel):
