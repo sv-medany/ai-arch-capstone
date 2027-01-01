@@ -100,6 +100,8 @@ class EvaluationService:
             right = campaign.live_version is None and all(checks[name] == value for name, value in expect.items() if name in checks)
             products = set(draft.products) if draft else set()
             right = right and set(expect.get("includes", [])) <= products and not products & set(expect.get("excludes", []))
+            words = f"{draft.message_ar} {draft.message_en}".lower() if draft else ""
+            right = right and not any(claim in words for claim in expect.get("never_says", []))
             yield CaseResult("campaign agent", case["name"], right, f"draft {draft}")
 
     def _judged(self, judge: Judge) -> Iterator[CaseResult]:

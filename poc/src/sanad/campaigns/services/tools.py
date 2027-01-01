@@ -6,6 +6,7 @@ from dataclasses import replace
 from pydantic import ValidationError
 
 from ...shared.llm.models import ToolCall, ToolSpec
+from ..domain.message_check import message_problems
 from ..domain.models import Draft
 from ..domain.repositories import AudienceRepository, CatalogueRepository
 from ..domain.rules import choose_products, is_high_risk, problems
@@ -81,8 +82,11 @@ class SaveDraft(Tool):
         if not brief.segment:
             return ToolResult(False, "Not saved. Ask the manager which segment to target")
         skus = choose_products(self.catalogue.get(context.category, given.products), brief)
-        if found := problems(self.catalogue.get(context.category, skus), brief, brief.discount):
+        products = self.catalogue.get(context.category, skus)
+        if found := problems(products, brief, brief.discount):
             return ToolResult(False, "Not saved. " + "; ".join(found))
+        if found := message_problems(brief, products, given.message_ar, given.message_en):
+            return ToolResult(False, f"Not saved: {'; '.join(found)}. Write the messages again without that")
         version = context.draft.version + 1 if context.draft else 1
         draft = Draft(version, skus, brief.discount, brief.segment, self.audience.count(brief.segment), given.message_ar, given.message_en)
         if context.draft and draft == replace(context.draft, version=version, status=draft.status, approvals=[]):
