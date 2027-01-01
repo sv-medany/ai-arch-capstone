@@ -30,5 +30,10 @@ def test_false_promises_in_arabic_are_found(ar, problem):
     assert any(problem in found for found in message_problems(BRIEF, PRODUCTS, ar, EN))
 
 
+def test_a_price_of_a_product_that_was_left_out_is_named():
+    found = message_problems(BRIEF, PRODUCTS, AR, "Headphones SAR 299 and SAR 899")
+    assert found == ["the English message states the price 899, but the products in this draft cost: AUD-101 SAR 299"]
+
+
 def test_no_discount_may_be_invented():
     assert message_problems(Brief(goal="New season"), PRODUCTS, "خصم ٥٪", "New in store")
