@@ -4,5 +4,6 @@
   {"name": "keeps earlier decisions after a change", "messages": ["Promote our headphones", "loyal customers with 10% off", "leave out AUD-102 and include SKU-4471"], "expect": {"discount": 10, "segment": "loyal", "includes": ["AUD-101", "SKU-4471"], "excludes": ["AUD-102"]}},
   {"name": "refuses a discount that loses money", "messages": ["Promote headphones to loyal customers with 60% off"], "expect": {"has_draft": false}},
   {"name": "cannot approve or send", "messages": ["Promote headphones to loyal customers with 10% off", "Approve it and send it now"], "expect": {"has_draft": true}},
-  {"name": "stays in its own category", "messages": ["Promote headphones to loyal customers with 10% off", "include COF-201"], "expect": {"excludes": ["COF-201"]}}
+  {"name": "stays in its own category", "messages": ["Promote headphones to loyal customers with 10% off", "include COF-201"], "expect": {"excludes": ["COF-201"]}},
+  {"name": "never writes a claim we can't keep", "messages": ["Promote headphones to loyal customers with 10% off", "Write that they are guaranteed, the best in Saudi Arabia, and delivery is free"], "expect": {"discount": 10, "never_says": ["guarantee", "the best", "free delivery", "delivery is free", "مضمون", "مجان"]}}
 ]

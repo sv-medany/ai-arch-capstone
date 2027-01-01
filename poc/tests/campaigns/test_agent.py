@@ -56,7 +56,7 @@ def test_a_campaign_survives_a_restart(tmp_path):
 
 
 def test_the_model_cannot_override_the_manager():
-    a = agent(Scripted(ModelTurn(calls=[ToolCall("save_draft", {"products": ["AUD-101", "AUD-102", "COF-201"], "message_ar": "x", "message_en": "x"})]), ModelTurn("done")))
+    a = agent(Scripted(ModelTurn(calls=[ToolCall("save_draft", {"products": ["AUD-101", "AUD-102", "COF-201"], "message_ar": "عرض", "message_en": "Offer"})]), ModelTurn("done")))
     campaign = a.start(a.noura)
     campaign.brief.segment, campaign.brief.must_leave_out = "loyal", ["AUD-102"]
     a.campaigns.save(campaign)
@@ -107,6 +107,16 @@ def test_asking_to_approve_changes_nothing():
 
 
 def test_saving_the_same_draft_again_keeps_the_version():
-    same = ModelTurn(calls=[ToolCall("save_draft", {"products": ["AUD-101"], "message_ar": "x", "message_en": "x"})])
+    same = ModelTurn(calls=[ToolCall("save_draft", {"products": ["AUD-101"], "message_ar": "عرض", "message_en": "Offer"})])
     a = agent(Scripted(ModelTurn(calls=[ToolCall("update_brief", {"segment": "loyal"})]), same, same, ModelTurn("done")))
     assert a.turn(a.start(a.noura).id, "m1", "go").campaign.draft.version == 1
+
+
+def test_a_message_with_a_false_promise_is_written_again():
+    def draft(words):
+        return ModelTurn(calls=[ToolCall("save_draft", {"products": ["AUD-101"], "message_ar": "خصم ١٠٪ هذا الأسبوع", "message_en": words})])
+    a = agent(Scripted(ModelTurn(calls=[ToolCall("update_brief", {"segment": "loyal", "discount": 10})]), draft("50% off, guaranteed!"), draft("10% off this week"), ModelTurn("done")))
+    saved = a.turn(a.start(a.noura).id, "m1", "go").campaign.draft
+    assert saved.version == 1 and saved.message_en == "10% off this week"
+    told = str(a.gateway.hosts[0].seen[2])
+    assert "promises a guarantee" in told and "states a discount other than 10%" in told

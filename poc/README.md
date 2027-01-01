@@ -4,7 +4,7 @@ Everything runs on one laptop with Docker Compose. `demo.ps1` is the only script
 
 **Demo video:** [4:57](https://github.com/sv-medany/ai-architecture-portfolio/raw/main/capstone/demo-video.mp4), recorded in offline mode, so word rules stand in for the models.
 
-**Eval cases:** 84 in [evals/](evals/): 24 conversations, 36 routing questions, 18 searches and 6 campaigns, plus 30 labelled answers that check the judge.
+**Eval cases:** 85 in [evals/](evals/): 24 conversations, 36 routing questions, 18 searches and 7 campaigns, plus 30 labelled answers that check the judge.
 
 | Command | What it does |
 |---|---|
@@ -107,7 +107,7 @@ Airflow runs `nightly_grading` at 03:37 in Riyadh. The judge must first agree wi
 | Package | Deployed alone? | Can it change anything? |
 |---|---|---|
 | `sanad/assistant/` | Yes | No |
-| `sanad/campaigns/` | Yes | Saves drafts only; people approve |
+| `sanad/campaigns/` | Yes | Saves drafts only; people approve. Words we can't stand behind are refused in code: guarantees, free gifts, wrong discounts or prices |
 | `sanad/personalization/` | Yes | Segments, lists and models |
 | `sanad/store/` | Yes | No |
 | `sanad/quality/` | Runs in the pipeline | The registry |
