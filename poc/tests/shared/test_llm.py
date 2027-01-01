@@ -4,9 +4,10 @@ import httpx
 import pytest
 
 from sanad.shared.config import Settings
-from sanad.shared.llm.factory import model_factory
-from sanad.shared.llm.gateway import LLMGateway
+from sanad.shared.llm.factory import build_gateway, model_factory
+from sanad.shared.llm.gateway import GatewayEmbedder, LLMGateway
 from sanad.shared.llm.ollama import OllamaChat, OllamaClient, OllamaEmbedder
+from sanad.shared.llm.offline import HashEmbedder
 from sanad.shared.llm.models import Message, Role, ToolCall
 from sanad.shared.llm.ports import ModelUnavailable
 
@@ -76,3 +77,35 @@ def test_factory_builds_each_mode():
 def test_factory_rejects_an_unknown_mode():
     with pytest.raises(ValueError):
         model_factory(Settings(mode="cloud"))
+
+
+class Vectors(HashEmbedder):
+    def __init__(self, works):
+        super().__init__(8)
+        self.works, self.seen = works, []
+
+    def embed_question(self, text):
+        self.seen.append(text)
+        if not self.works:
+            raise ModelUnavailable("down")
+        return super().embed_question(text)
+
+
+def test_embedding_has_failover_and_masking_too():
+    first, second = Vectors(False), Vectors(True)
+    embedder = GatewayEmbedder(LLMGateway(embedders=[first, second]))
+    vectors = [embedder.embed_question("call 0551234567 about returns") for _ in range(5)]
+    assert vectors == [second.embed_question("call [PHONE] about returns")] * 5
+    assert len(first.seen) == 3 and not any("0551234567" in text for text in first.seen + second.seen)
+
+
+def test_two_embedding_models_are_never_mixed():
+    other = HashEmbedder()
+    other.name = "another model"
+    with pytest.raises(ValueError):
+        LLMGateway(embedders=[HashEmbedder(), other])
+
+
+def test_a_second_host_serves_embeddings_as_well():
+    gateway = build_gateway(Settings(mode="ollama", fallback_url="http://second"))
+    assert [e.client.url for e in gateway.embedders] == [h.client.url for h in gateway.hosts] and len(gateway.rankers) == 1

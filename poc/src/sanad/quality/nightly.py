@@ -2,7 +2,7 @@
 import sys
 
 from ..shared.config import Settings
-from ..shared.llm.factory import model_factory
+from ..shared.llm.factory import build_gateway
 from ..shared.llm.ports import ModelUnavailable
 from .bootstrap import build_nightly_grading
 from .services.nightly_service import QualityAlarm
@@ -24,10 +24,10 @@ def main() -> int:
 
 def wake_the_assistant(settings: Settings) -> None:
     """The judge may have pushed the chat model off the graphics card. Load it now, not when the first customer writes."""
-    models = model_factory(settings)
+    gateway = build_gateway(settings)
     try:
-        models.embedder().embed_question("hello")
-        for host in models.chat_hosts():
+        gateway.embed_question("hello")
+        for host in gateway.hosts:
             host.complete("Answer in one word.", "Say hello")
     except ModelUnavailable as problem:
         print(f"The assistant's models did not answer: {problem}")

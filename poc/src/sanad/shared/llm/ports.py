@@ -29,11 +29,22 @@ class Embedder(ABC):
     def embed_question(self, text: str) -> list[float]: ...
 
 
+class RelevanceModel(ABC):
+    name: str
+
+    @abstractmethod
+    def score(self, question: str, texts: list[str]) -> list[float]:
+        """How well each text answers the question, from 0 to 1."""
+
+
 class ModelFactory(ABC):
     """Creates a matching family of models."""
 
     @abstractmethod
-    def embedder(self) -> Embedder: ...
+    def embedders(self) -> list[Embedder]: ...
 
     @abstractmethod
     def chat_hosts(self) -> list[ChatModel]: ...
+
+    @abstractmethod
+    def rankers(self) -> list[RelevanceModel]: ...

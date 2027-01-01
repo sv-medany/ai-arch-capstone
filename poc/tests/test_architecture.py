@@ -49,6 +49,13 @@ def test_business_layers_name_no_vendor():
                 assert not any(i[0] in VENDORS for i in imports(path)), path
 
 
+def test_models_are_only_reached_through_the_shared_model_layer():
+    clients = {("sanad", "shared", "llm", "ollama"), ("sanad", "shared", "llm", "cross_encoder")}
+    for service in SERVICES:
+        for path in (SRC / service).rglob("*.py"):
+            assert not any(i[0] == "fastembed" or i[:4] in clients for i in imports(path)), path
+
+
 def test_sql_lives_only_in_repositories():
     for path in SRC.rglob("*.py"):
         if any(i[0] in {"sqlite3", "psycopg", "psycopg_pool"} for i in imports(path)):

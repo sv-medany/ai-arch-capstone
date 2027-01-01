@@ -6,8 +6,8 @@ from pathlib import Path
 
 from ..shared.config import Settings
 from ..shared.dates import today_in_riyadh
-from ..shared.llm.factory import model_factory
-from ..shared.llm.gateway import LLMGateway
+from ..shared.llm.factory import build_gateway
+from ..shared.llm.gateway import GatewayEmbedder
 from ..shared.llm.ports import ModelUnavailable
 from ..shared.persistence.database import Database
 from .adapters.persistence.conversation_repository import SqlConversationRepository
@@ -45,12 +45,12 @@ class AssistantServices:
 
 
 def build_services(settings: Settings) -> AssistantServices:
-    models, index = model_factory(settings), QdrantIndex(settings.qdrant_url)
+    gateway, index = build_gateway(settings), QdrantIndex(settings.qdrant_url)
     database = Database(settings.assistant_database, MIGRATIONS)
     seed_editors(database, settings.demo_password)
-    embedder, gateway, runs = models.embedder(), LLMGateway(models.chat_hosts()), SqlIngestionRunRepository(database)
+    embedder, runs = GatewayEmbedder(gateway), SqlIngestionRunRepository(database)
     store = PolicyFolder(settings.policies)
-    ranker, simple, rules = reranker(settings), CoverageReranker(), RuleRouter()
+    ranker, simple, rules = reranker(gateway), CoverageReranker(), RuleRouter()
     router = ModelRouter(gateway, rules, settings.minimum_confidence) if gateway.hosts else rules
     checks = [IndexCheck(**check) for check in json.loads((settings.policies.parent / "index_checks.json").read_text(encoding="utf-8"))]
     return AssistantServices(
