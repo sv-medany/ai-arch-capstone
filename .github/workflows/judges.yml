@@ -1,0 +1,37 @@
+# Compares judge models with the verdicts people gave. Slow, so it runs only when asked or when the judge changes.
+name: compare judges
+on:
+  workflow_dispatch:
+  push:
+    paths: [poc/evals/judge_cases.json, poc/src/sanad/quality/services/judge_service.py, .github/workflows/judges.yml]
+permissions:
+  contents: read
+
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ["gemma3:4b", "gemma3:12b", "command-r7b-arabic:7b", "phi4:14b", "llama3.1:8b"]
+    defaults:
+      run:
+        working-directory: poc
+    env:
+      SANAD_MODE: ollama
+      SANAD_MODEL_TIMEOUT: "900"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e .
+      - run: curl -fsSL https://ollama.com/install.sh | sh
+      - name: Start Ollama
+        run: |
+          curl -fs localhost:11434/api/version || (nohup ollama serve > ollama.log 2>&1 &)
+          timeout 60 sh -c 'until curl -fs localhost:11434/api/version; do sleep 1; done' || (cat ollama.log; exit 1)
+      - run: for try in 1 2 3 4 5; do ollama pull ${{ matrix.model }} && break; sleep 10; done
+      # A model that isn't good enough is a result, not a broken build
+      - run: python -u -m sanad.quality.compare_judges ${{ matrix.model }} | tee -a "$GITHUB_STEP_SUMMARY" || true
