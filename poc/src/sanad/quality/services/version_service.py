@@ -8,6 +8,7 @@ from ...assistant.services import intent_router, messages
 from ...campaigns.bootstrap import CampaignServices
 from ...campaigns.services import campaign_agent
 from ...shared.config import Settings
+from ...shared.llm.factory import build_gateway
 from ..domain.models import AgentVersion
 
 
@@ -16,16 +17,16 @@ def fingerprint(value: object) -> str:
 
 
 def current_version(settings: Settings, campaigns: CampaignServices) -> AgentVersion:
-    offline = settings.mode == "offline"
+    offline, ranker = settings.mode == "offline", reranker(build_gateway(settings))
     return AgentVersion({
         "chat_model": "none" if offline else settings.chat_model,
         "embedding_model": "offline-hash-v1" if offline else settings.embedding_model,
-        "reranker": reranker(settings).name,
+        "reranker": ranker.name,
         "assistant_prompt": fingerprint([messages.SYSTEM, messages.FIXED]),
         "router_prompt": fingerprint([intent_router.SYSTEM, intent_router.SCHEMA]),
         "campaign_prompt": fingerprint(campaign_agent.SYSTEM),
         "campaign_tools": fingerprint(campaigns.agent.toolbox.specs()),
         "judge": "word rules" if offline else settings.judge_model,
-        "minimum_scores": f"similarity {settings.minimum_similarity}, relevance {minimum(settings, reranker(settings))}, confidence {settings.minimum_confidence}",
+        "minimum_scores": f"similarity {settings.minimum_similarity}, relevance {minimum(settings, ranker)}, confidence {settings.minimum_confidence}",
         "policies": fingerprint({p.name: p.read_text(encoding="utf-8") for p in settings.policies.glob("*.md")}),
     })
