@@ -26,12 +26,16 @@ jobs:
       - run: curl -fsSL https://ollama.com/install.sh | sh
       - name: Start Ollama
         run: |
-          curl -fs localhost:11434/api/version || (nohup ollama serve > ollama.log 2>&1 &)
+          sudo systemctl stop ollama || true
+          # One model at a time: together with the cross-encoder, more don't fit in this machine's 16 GB
+          (OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_NUM_PARALLEL=1 nohup ollama serve > ollama.log 2>&1 &)
           timeout 60 sh -c 'until curl -fs localhost:11434/api/version; do sleep 1; done' || (cat ollama.log; exit 1)
       - run: for model in qwen3.5:4b qwen3-embedding:0.6b phi4:14b; do for try in 1 2 3 4 5; do ollama pull $model && break; sleep 10; done; done
       - run: python -m sanad.check_models
       - run: python -u -m sanad.quality.run | tee gate.txt
         shell: bash
+      - run: tail -40 ollama.log; free -m
+        if: failure()
       - run: (echo '```'; cat gate.txt; echo '```') >> "$GITHUB_STEP_SUMMARY"
         if: always()
       - uses: actions/upload-artifact@v4

@@ -10,7 +10,7 @@ from ...assistant.services.messages import FIXED
 from ...campaigns.bootstrap import CampaignServices
 from ...shared.llm.gateway import LLMGateway
 from ...shared.llm.models import Message, ModelTurn, ToolSpec
-from ...shared.llm.ports import ChatModel, ModelUnavailable
+from ...shared.llm.ports import ChatModel
 from ...shared.text import is_arabic
 from ..domain.judging import Agreement, Answered, Labelled
 from ..domain.models import CaseResult, Scores
@@ -104,14 +104,10 @@ class EvaluationService:
 
     def _judged(self, judge: Judge) -> Iterator[CaseResult]:
         """First the judge is tested against people's labels. If it fails, its scores are left out."""
-        try:
-            self.agreements = judge.check_against_people(self.labelled)
-            if not all(found.good_enough for found in self.agreements):
-                return
-            verdicts = [judge.judge(case) for case in self.answered]
-        except ModelUnavailable:                                 # half a set of verdicts would be misleading
-            self.agreements = []
+        self.agreements = judge.check_against_people(self.labelled)
+        if not all(found.good_enough for found in self.agreements):
             return
+        verdicts = [judge.judge(case) for case in self.answered]
         for case, verdict in zip(self.answered, verdicts, strict=True):
             yield CaseResult("supported (judge)", case.name, verdict.supported, f"{verdict.reason} | {case.answer}")
             yield CaseResult("correct (judge)", case.name, verdict.correct, f"{verdict.reason} | {case.answer}")

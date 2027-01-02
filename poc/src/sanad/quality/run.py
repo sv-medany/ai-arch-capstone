@@ -5,6 +5,7 @@ from dataclasses import replace
 from ..assistant.bootstrap import build_services, golden_folder, with_policies
 from ..campaigns.bootstrap import build_campaigns
 from ..shared.config import Settings
+from ..shared.llm.ports import ModelUnavailable
 from .adapters.file_registry import FileRegistry
 from .adapters.judge_cases import labelled_answers
 from .adapters.mlflow_registry import MlflowRegistry
@@ -32,11 +33,16 @@ def main() -> int:
     version = current_version(settings, campaigns)
     print(f"Testing agent version {version.id} ({setup})\n")
     results = []
-    for result in evaluation.run():
-        results.append(result)
-        show(result)
+    try:
+        for result in evaluation.run():
+            results.append(result)
+            show(result)
+        scores = evaluation.scores(results)
+    except ModelUnavailable as problem:
+        print(f"\nGATE: FAIL, release blocked\n  - a model stopped answering during the test: {problem}")
+        return 1
     show_judge(evaluation.agreements, judge.name if judge else "none")
-    record, previous = ReleaseGate(registry, settings.answer_seconds * 1000).decide(version, setup, evaluation.scores(results))
+    record, previous = ReleaseGate(registry, settings.answer_seconds * 1000).decide(version, setup, scores)
     summary(record, previous)
     return not record.released
 
@@ -49,7 +55,7 @@ def show(result: CaseResult) -> None:
 
 def show_judge(agreements: list[Agreement], name: str) -> None:
     if not agreements:
-        print(f"\nJudge {name}: no verdicts. Is the model installed?")
+        print("\nNo judge is set, so nobody read the answers")
         return
     print(f"\nJudge {name}, agreement with people's labels (Cohen's kappa, needs {MINIMUM_KAPPA})")
     for found in agreements:
