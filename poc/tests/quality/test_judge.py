@@ -9,7 +9,7 @@ from sanad.campaigns.bootstrap import build_campaigns
 from sanad.quality.adapters.judge_cases import labelled_answers
 from sanad.quality.bootstrap import EVALS, build_judge
 from sanad.quality.domain.gate import MINIMUM, reasons_to_block
-from sanad.quality.domain.judging import Verdict, agreement, kappa
+from sanad.quality.domain.judging import Answered, Verdict, agreement, kappa
 from sanad.quality.domain.models import Scores
 from sanad.quality.services.evaluation_service import EvaluationService
 from sanad.quality.services.judge_service import JudgeService
@@ -88,3 +88,21 @@ def test_offline_word_rules_stand_in_and_must_agree_with_people_too():
     judge = build_judge(Settings(mode="offline"))
     assert judge.name == "word rules" and all(found.good_enough for found in judge.check_against_people(LABELLED))
     assert build_judge(Settings(mode="ollama")).name == Settings().judge_model and build_judge(Settings(mode="ollama", judge_model="")) is None
+
+
+def test_a_judge_that_is_not_there_stops_the_gate():
+    class Gone:
+        name = "gone"
+
+        def complete(self, system, user, schema=None):
+            raise ModelUnavailable("not installed")
+
+    with pytest.raises(ModelUnavailable):
+        evaluate(Gone())
+
+
+def test_the_judge_does_not_read_our_own_fixed_notice():
+    model = Judge()
+    answer = "Delivery takes 2 working days. [shipping-en-v1#1] This is today's policy. For an earlier purchase, send me the order number."
+    JudgeService(LLMGateway([model])).judge(Answered("n", "How long is delivery?", "Delivery takes 2 working days.", answer, "en"))
+    assert model.seen[0].endswith("ANSWER:\nDelivery takes 2 working days. [shipping-en-v1#1]")

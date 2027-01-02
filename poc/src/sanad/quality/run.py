@@ -55,7 +55,7 @@ def show(result: CaseResult) -> None:
 
 def show_judge(agreements: list[Agreement], name: str) -> None:
     if not agreements:
-        print(f"\nJudge {name}: no verdicts. Is the model installed?")
+        print("\nNo judge is set, so nobody read the answers")
         return
     print(f"\nJudge {name}, agreement with people's labels (Cohen's kappa, needs {MINIMUM_KAPPA})")
     for found in agreements:
