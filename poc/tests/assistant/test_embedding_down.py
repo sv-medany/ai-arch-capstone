@@ -3,6 +3,9 @@ import pytest
 
 from sanad.assistant.bootstrap import build_services, with_policies
 from sanad.assistant.domain.models import ChatContext
+from sanad.campaigns.bootstrap import build_campaigns
+from sanad.quality.bootstrap import EVALS
+from sanad.quality.services.evaluation_service import EvaluationService
 from sanad.shared.config import Settings
 from sanad.shared.llm.gateway import LLMGateway
 from sanad.shared.llm.offline import HashEmbedder
@@ -49,3 +52,9 @@ def test_a_new_index_is_never_tested_without_the_model(services):
     name = services.ingestion.index.build(retrieve.index.in_force("en", "2026-12-23"), [[1.0] * 512] * len(retrieve.index.in_force("en", "2026-12-23")), "m")
     with pytest.raises(ModelUnavailable):
         retrieve.run("headphones", "en", "2026-12-23", name)
+
+
+def test_the_release_gate_notices_a_dead_model(services):
+    evaluation = EvaluationService(services, build_campaigns(Settings(mode="offline")), EVALS)
+    with pytest.raises(ModelUnavailable):
+        evaluation.scores(list(evaluation.run()))
