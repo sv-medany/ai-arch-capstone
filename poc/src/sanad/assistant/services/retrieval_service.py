@@ -11,6 +11,7 @@ from ..domain.ranking import bm25, rrf
 class RetrievalService:
     def __init__(self, embedder: Embedder, index: VectorIndex, reranker: Reranker, minimum: float, wide: int = 20, keep: int = 5):
         self.embedder, self.index, self.reranker, self.minimum, self.wide, self.keep = embedder, index, reranker, minimum, wide, keep
+        self.words_are_enough = True                    # customers get an answer without the embedding model. Tests must not
 
     def run(self, question: str, language: str, date: str, name: str | None = None) -> list[Chunk]:
         """Searches the live index, or the named one while it is being tested."""
@@ -31,7 +32,7 @@ class RetrievalService:
         try:
             vector = self.embedder.embed_question(question)
         except ModelUnavailable as problem:
-            if name:                                                    # an index under test needs the real search
+            if name or not self.words_are_enough:                       # a test needs the real search
                 raise
             logging.getLogger(__name__).warning("searching by words only: %s", problem)
             return [by_id[found] for found in dict.fromkeys([*by_words, *by_id])][: self.wide], allowed       # the re-ranker picks from the rest too

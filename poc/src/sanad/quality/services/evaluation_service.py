@@ -37,6 +37,7 @@ class EvaluationService:
     def __init__(self, assistant: AssistantServices, campaigns: CampaignServices, cases: Path, judge: Judge | None = None, labelled: list[Labelled] | None = None, golden: Path | None = None):
         self.services, self.assistant, self.campaigns, self.cases, self.judge = assistant, assistant.assistant, campaigns, cases, judge
         self.labelled, self.golden = labelled or [], golden
+        self.assistant.retrieve.words_are_enough = False         # otherwise a dead model would still score 100%
         self.times: list[int] = []
         self.answered: list[Answered] = []
         self.agreements: list[Agreement] = []
